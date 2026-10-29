@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>커넥트4 읽기 대결</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --ink:#2e2a5c; --muted:#6c6898; --line:#e3defa;
+  --main:#6b5cf6; --main-d:#4c3ed6; --main-l:#efecff;
+  --board1:#7b6cff; --board2:#5a4be6; --frame:#4436c4; --hole:#9d93ff;
+  --p0a:#fff3b8; --p0b:#ffc83d; --p0c:#e79a00;
+  --p1a:#ffd0dc; --p1b:#ff6f91; --p1c:#d93f66;
+  --ok:#21b47b; --ok-d:#168a5d; --warn:#ff8a3d; --bg1:#f3f0ff; --bg2:#e6f4ff;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{min-height:100%;}
+body{font-family:'Nunito',sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--bg1),var(--bg2));min-height:100vh;}
+.hide{display:none!important;}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px;}
+h1,h2,h3,.fd{font-family:'Fredoka',sans-serif;}
+.btn{font-family:'Fredoka',sans-serif;font-weight:700;border:none;cursor:pointer;border-radius:16px;transition:transform .08s;}
+.btn:active{transform:translateY(2px);}
+.btn:disabled{opacity:.45;cursor:default;transform:none;}
+.btn-main{background:var(--main);color:#fff;border-bottom:5px solid var(--main-d);padding:14px 22px;font-size:20px;}
+.btn-ok{background:var(--ok);color:#fff;border-bottom:5px solid var(--ok-d);padding:14px 22px;font-size:20px;}
+.btn-soft{background:#fff;color:var(--main-d);border:2px solid var(--line);padding:10px 16px;font-size:16px;}
+.btn-yellow{background:#ffd24a;color:#5b4300;border-bottom:4px solid #e0a800;padding:12px 20px;font-size:17px;}
+.card{background:#fff;border-radius:22px;padding:20px;box-shadow:0 4px 0 rgba(80,60,200,.07);}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#2e2a5c;color:#fff;padding:12px 20px;border-radius:14px;font-weight:800;z-index:99;max-width:90vw;text-align:center;font-size:16px;}
+
+/* 첫 화면 */
+.hero{text-align:center;padding-top:20px;}
+.hero .logo{font-size:64px;}
+.hero h1{font-size:40px;color:var(--main-d);}
+.hero .sub{color:var(--muted);font-weight:800;margin-top:6px;font-size:17px;}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;max-width:900px;margin:28px auto 0;}
+.role{background:#fff;border:3px solid var(--line);border-radius:22px;padding:22px 18px;cursor:pointer;text-align:center;}
+.role:active{transform:translateY(2px);}
+.role .ic{font-size:46px;}
+.role b{display:block;font-family:'Fredoka';font-size:22px;margin-top:6px;color:var(--main-d);}
+.role span{display:block;color:var(--muted);font-weight:700;margin-top:6px;font-size:14px;line-height:1.5;}
+.mic-note{max-width:900px;margin:22px auto 0;background:#e9f6ff;border-radius:16px;padding:14px 18px;font-weight:700;color:#2b6a95;line-height:1.6;font-size:14px;}
+
+/* 설정 */
+.setup-head{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:16px;}
+.setup-head h1{font-size:30px;color:var(--main-d);}
+.setup-head .sp{flex:1;}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+@media(max-width:860px){.cols2{grid-template-columns:1fr;}}
+.card h2{font-size:22px;margin-bottom:14px;}
+.presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;}
+.preset{border:2px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;background:#fff;}
+.preset b{font-family:'Fredoka';font-size:18px;display:block;}
+.preset span{font-size:12px;color:var(--muted);font-weight:700;}
+.preset.on{border-color:var(--main);background:var(--main-l);}
+.row{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap;}
+.row label{font-weight:800;}
+select,input[type=text],input[type=tel],textarea{font-family:'Nunito';font-weight:700;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--ink);background:#fff;}
+textarea{width:100%;min-height:260px;font-family:ui-monospace,Consolas,monospace;font-size:14px;line-height:1.7;resize:vertical;}
+.hint{font-size:13px;color:var(--muted);font-weight:700;line-height:1.5;}
+.step{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px dashed var(--line);gap:10px;}
+.step:last-child{border-bottom:none;}
+.step .t b{display:block;font-weight:900;font-size:16px;}
+.step .ctl{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.rb{width:40px;height:40px;border-radius:50%;border:none;background:var(--main-l);font-size:22px;font-weight:900;color:var(--main-d);cursor:pointer;}
+.step .v{min-width:70px;text-align:center;font-family:'Fredoka';font-weight:700;font-size:22px;}
+.chk{display:flex;align-items:center;gap:10px;font-weight:800;margin-top:12px;}
+.chk input{width:22px;height:22px;accent-color:var(--main);}
+input[type=range]{width:100%;accent-color:var(--main);}
+.setbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+.setbar select{flex:1;min-width:220px;}
+.estimate{margin-top:14px;background:#fff8e6;border-radius:12px;padding:10px 12px;color:#9a6a00;font-weight:800;font-size:14px;}
+
+/* TV */
+.tvtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border-radius:18px;padding:10px 14px;margin-bottom:16px;}
+.tvtop .room{background:var(--main);color:#fff;border-radius:12px;padding:6px 14px;font-family:'Fredoka';font-weight:700;font-size:20px;}
+.tvtop .info{color:var(--muted);font-weight:800;font-size:14px;flex:1;min-width:160px;}
+.tvgrid{display:grid;grid-template-columns:380px 1fr;gap:18px;}
+@media(max-width:900px){.tvgrid{grid-template-columns:1fr;}}
+.qrbox{text-align:center;}
+.qrbox h3{font-size:24px;margin-bottom:12px;}
+#qr{display:flex;justify-content:center;min-height:120px;}
+#qr img,#qr canvas{border:10px solid #fff;}
+.qrbox .url{margin-top:10px;font-weight:800;color:var(--main-d);word-break:break-all;font-size:13px;}
+.qrbox .code{font-family:'Fredoka';font-weight:700;font-size:72px;letter-spacing:10px;color:var(--ink);line-height:1;margin-top:8px;}
+.qrbox .codel{color:var(--muted);font-weight:800;}
+.boarded h2{font-size:38px;}
+.boarded h2 em{font-style:normal;color:var(--main);}
+.boarded .sub2{color:var(--muted);font-weight:800;font-size:18px;margin-top:4px;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;}
+.chip{background:var(--main-l);border-radius:999px;padding:8px 14px;font-weight:800;font-size:15px;}
+.chip.ready{background:#dff7ec;}
+.chip.off{opacity:.45;}
+.tvphase{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px;}
+.bigtime{font-family:'Fredoka';font-weight:700;font-size:34px;color:var(--main-d);}
+.matches{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;}
+.mrow{background:var(--bg1);border-radius:14px;padding:10px 12px;font-weight:800;font-size:14px;}
+.mrow .st{color:var(--muted);font-size:13px;margin-top:4px;}
+.mrow.done{background:#eefaf3;}
+.summary{margin-top:16px;background:var(--main-l);border-radius:14px;padding:12px 16px;font-weight:800;}
+.summary b{color:var(--main-d);}
+
+/* 상 */
+.awards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:16px;}
+.award{background:#fff;border:2px solid var(--line);border-radius:18px;padding:14px;text-align:center;}
+.award .ai{font-size:38px;}
+.award b{display:block;font-family:'Fredoka';font-size:19px;color:var(--main-d);margin-top:4px;}
+.award .who{font-weight:800;margin-top:6px;font-size:14px;line-height:1.5;}
+.award .why{font-size:12px;color:var(--muted);font-weight:700;}
+
+/* 슬라이드 */
+.slides{position:fixed;inset:0;background:rgba(40,30,90,.55);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;}
+.slide-sheet{background:#fff;border-radius:26px;width:100%;max-width:920px;padding:26px 24px 20px;max-height:94vh;overflow:auto;}
+.slide-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-weight:800;}
+.slide-title{font-size:34px;margin:10px 0 18px;color:var(--main-d);display:flex;gap:12px;align-items:center;}
+.slide-body{font-size:22px;font-weight:800;line-height:1.7;min-height:180px;}
+.slide-body .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:17px;}
+@media(max-width:640px){.slide-body .grid2{grid-template-columns:1fr;}.slide-title{font-size:26px;}.slide-body{font-size:18px;}}
+.promise{background:var(--bg1);border-radius:16px;padding:14px;display:flex;gap:12px;}
+.promise .pi{font-size:36px;}
+.promise b{display:block;font-family:'Fredoka';font-size:20px;color:var(--main-d);}
+.promise span{font-size:15px;color:var(--ink);}
+.slide-nav{display:flex;align-items:center;gap:12px;justify-content:center;margin-top:18px;}
+.dots{display:flex;gap:6px;}
+.dots i{width:26px;height:6px;border-radius:4px;background:var(--line);}
+.dots i.on{background:#ffc83d;}
+
+/* 학생 */
+.join{max-width:460px;margin:30px auto;text-align:center;}
+.join h1{font-size:30px;color:var(--main-d);margin-bottom:6px;}
+.join input{width:100%;text-align:center;font-family:'Fredoka';font-size:42px;letter-spacing:12px;padding:12px;margin-top:14px;}
+.join input.small{font-size:22px;letter-spacing:2px;}
+.join .msg{margin-top:12px;font-weight:800;color:var(--muted);min-height:24px;}
+.mictest{max-width:520px;margin:30px auto;text-align:center;}
+.mictest .say{font-family:'Fredoka';font-weight:700;font-size:40px;margin:16px 0;color:var(--main-d);}
+.waitbox{max-width:520px;margin:40px auto;text-align:center;}
+.waitbox .big{font-size:64px;}
+.waitbox h2{font-size:28px;color:var(--main-d);margin-top:8px;}
+.waitbox p{color:var(--muted);font-weight:800;margin-top:8px;line-height:1.6;}
+
+.pbar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;}
+.pcard{display:flex;align-items:center;gap:8px;background:#fff;border:3px solid var(--line);border-radius:16px;padding:8px 14px;}
+.pcard.turn{border-color:var(--main);box-shadow:0 0 0 4px var(--main-l);}
+.pcard .dot{width:26px;height:26px;border-radius:50%;}
+.dot.p0,.stone.p0{background:radial-gradient(circle at 32% 26%,var(--p0a),var(--p0b) 45%,var(--p0c));}
+.dot.p1,.stone.p1{background:radial-gradient(circle at 32% 26%,var(--p1a),var(--p1b) 45%,var(--p1c));}
+.pcard .nm{font-weight:900;font-size:15px;}
+.pcard .sc{font-family:'Fredoka';font-weight:700;font-size:24px;}
+.vs{font-family:'Fredoka';font-weight:700;color:var(--muted);}
+.turnmsg{text-align:center;font-family:'Fredoka';font-weight:700;font-size:22px;margin:12px 0 6px;}
+.tbar{height:10px;border-radius:6px;background:#fff;overflow:hidden;max-width:620px;margin:0 auto;}
+.tbar i{display:block;height:100%;background:var(--main);transition:width .25s linear;}
+.mtime{text-align:center;color:var(--muted);font-weight:800;font-size:13px;margin-top:4px;}
+.boardwrap{max-width:820px;margin:12px auto 0;}
+.board{background:linear-gradient(160deg,var(--board1),var(--board2));border:4px solid var(--frame);border-radius:20px;padding:8px;display:grid;gap:6px;box-shadow:0 8px 0 #3a2db0;}
+.cell{position:relative;aspect-ratio:1/1;border-radius:50%;background:var(--hole);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;font-size:clamp(7px,1.25vw,12px);line-height:1.15;color:#fff;padding:6%;word-break:break-word;overflow:hidden;}
+.cell.open{background:#fff;color:var(--ink);cursor:pointer;border-radius:16px;box-shadow:0 3px 0 rgba(0,0,0,.12);}
+.cell.open:active{transform:scale(.95);}
+.cell.sel{background:#fff6cc;color:var(--ink);border-radius:16px;animation:pulse 1s infinite;}
+@keyframes pulse{50%{box-shadow:0 0 0 5px rgba(255,210,74,.9);}}
+.cell .stone{position:absolute;inset:4%;border-radius:50%;box-shadow:0 3px 6px rgba(0,0,0,.25);}
+.cell.last .stone{animation:drop .35s ease-out;}
+@keyframes drop{0%{transform:translateY(-220%);}80%{transform:translateY(6%);}100%{transform:translateY(0);}}
+.cell.win .stone{box-shadow:0 0 0 4px #fff,0 0 16px #fff;}
+.localbar{display:flex;justify-content:center;gap:10px;margin-top:16px;}
+
+.modal{position:fixed;inset:0;background:rgba(40,30,90,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;}
+.sheet{background:#fff;border-radius:24px;padding:22px 20px;width:100%;max-width:440px;text-align:center;}
+.sheet .who{font-family:'Fredoka';font-weight:700;font-size:16px;}
+.sheet .txt{font-family:'Fredoka';font-weight:700;font-size:30px;line-height:1.25;margin:14px 0 6px;color:#2b2370;}
+.sheet .ko{color:var(--muted);font-weight:800;font-size:16px;}
+.sheet .res{min-height:30px;margin-top:10px;font-weight:900;font-size:18px;}
+.sheet .tries{margin-top:6px;font-size:20px;letter-spacing:4px;}
+.sheet .bb{display:block;width:100%;margin-top:10px;}
+.res.good{color:var(--ok-d);} .res.bad{color:var(--warn);}
+.endbox{text-align:center;}
+.endbox .em{font-size:70px;}
+.endbox h2{font-size:30px;margin:6px 0;}
+.endbox p{font-weight:800;color:var(--muted);line-height:1.6;}
+.mine{margin-top:12px;background:var(--bg1);border-radius:14px;padding:12px;font-weight:800;line-height:1.8;}
+</style>
+</head>
+<body>
+
+<!-- ===== 첫 화면 ===== -->
+<div id="homeScreen" class="screen wrap">
+  <div class="hero">
+    <div class="logo">🟡🔴</div>
+    <h1>커넥트4 읽기 대결</h1>
+    <div class="sub">문장을 읽어야 돌이 떨어지는 1:1 익명 대결 · 3~6학년</div>
+  </div>
+  <div class="roles">
+    <div class="role" id="roleTeacher" onclick="openSetup()"><div class="ic">📺</div><b>선생님: 방 만들기</b><span>TV(교실 화면)에서 설정하고 방을 열어요</span></div>
+    <div class="role" onclick="openJoin()"><div class="ic">🙋</div><b>학생: 들어가기</b><span>방 번호를 넣고 들어가요</span></div>
+    <div class="role" onclick="openSetup(true)"><div class="ic">👫</div><b>한 기기에서 둘이</b><span>인터넷 연결 없이 태블릿 하나로 번갈아 대결</span></div>
+  </div>
+  <div class="mic-note">🎤 읽기는 기기에 들어 있는 무료 음성인식으로 채점해요. 학생 기기: 안드로이드·크롬북은 <b>크롬(Chrome)</b>, 아이패드는 <b>사파리(Safari)</b> + 설정 → 일반 → 키보드 → <b>받아쓰기 켜기</b>.</div>
+</div>
+
+<!-- ===== 설정 ===== -->
+<div id="setupScreen" class="screen wrap hide">
+  <div class="setup-head">
+    <button class="btn btn-soft" onclick="show('homeScreen')">↩︎</button>
+    <h1 id="setupTitle">방 설정</h1>
+    <div class="sp"></div>
+    <button class="btn btn-yellow" onclick="openSlides(false)">📖 활동 방법 보기</button>
+  </div>
+  <div class="cols2">
+    <div>
+      <div class="card">
+        <h2>🟣 판 크기</h2>
+        <div class="presets" id="presets"></div>
+        <div class="row">
+          <label>가로</label><select id="colsSel" onchange="setSize()"></select>
+          <label>세로</label><select id="rowsSel" onchange="setSize()"></select>
+          <span class="hint" id="cellCount"></span>
+        </div>
+        <div class="hint" style="margin-top:8px">돌 4개를 이으면 이겨요. 칸마다 문장이 하나씩 들어가요.</div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h2>⏱ 시간</h2>
+        <div id="timeSteps"></div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h2>🎤 읽기 채점</h2>
+        <div class="step"><div class="t"><b>통과 점수</b><span class="hint">단어마다 점수를 매겨 평균을 내요. 빠뜨린 단어는 0점. 첫 수업은 70~75점으로 시작해도 좋아요.</span></div><div class="ctl"><span class="v" id="passV"></span></div></div>
+        <input type="range" id="passR" min="50" max="100" step="5" oninput="S.pass=+this.value;renderSetup()">
+        <div id="readSteps"></div>
+        <label class="chk"><input type="checkbox" id="meaningC" onchange="S.meaning=this.checked">문장 아래 우리말 뜻 보이기</label>
+        <label class="chk"><input type="checkbox" id="listenC" onchange="S.listen=this.checked">🔊 원어민 소리 듣기 버튼 (읽기 전에 들을 수 있음)</label>
+        <div class="netonly">
+          <div class="step" style="margin-top:8px"><div class="t"><b>남는 1명과 붙는 로봇 읽기 성공률</b><span class="hint">0%로 하면 로봇 없이 기다려요</span></div><div class="ctl"><span class="v" id="aiV"></span></div></div>
+          <input type="range" id="aiR" min="0" max="100" step="5" oninput="S.aiRate=+this.value;renderSetup()">
+          <label class="chk"><input type="checkbox" id="autoC" onchange="S.autoNext=this.checked">판이 끝나면 15초 뒤 다음 판 자동 시작 (정한 판 수까지)</label>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>📝 읽을 문장</h2>
+        <div class="setbar">
+          <select id="gradeSel" style="flex:0 0 110px;min-width:0" onchange="fillLessons()"></select>
+          <select id="lessonSel"></select>
+        </div>
+        <div class="setbar">
+          <button class="btn btn-main" style="font-size:15px;padding:10px 14px" onclick="useSet(false)">이 과로 바꾸기</button>
+          <button class="btn btn-soft" onclick="useSet(true)">+ 뒤에 붙이기</button>
+          <button class="btn btn-soft" onclick="saveLesson()">💾 이 과에 저장</button>
+        </div>
+        <textarea id="linesTA" oninput="S.text=this.value;renderCount()"></textarea>
+        <div class="hint" id="lineCount" style="margin-top:8px"></div>
+        <div class="hint">"영어 | 우리말"처럼 쓰면 뜻이 함께 나와요. 칸 수만큼 문장이 없어도 괜찮아요(골고루 되풀이). 10단어 넘는 문장은 시간 안에 읽기 어려워요.</div>
+        <div class="row"><label>세트 이름</label><input type="text" id="setName" style="flex:1" oninput="S.setName=this.value"></div>
+      </div>
+      <button class="btn btn-main netonly" style="width:100%;margin-top:18px;font-size:26px;padding:18px" onclick="hostStart()">방 만들기 🎮</button>
+      <button class="btn btn-ok localonly" style="width:100%;margin-top:18px;font-size:26px;padding:18px" onclick="localStart()">이 기기에서 둘이 시작 ▶</button>
+      <div class="hint" id="setupMsg" style="margin-top:10px;text-align:center"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TV ===== -->
+<div id="tvScreen" class="screen wrap hide">
+  <div class="tvtop">
+    <span class="room" id="tvRoom">방 0000</span>
+    <span class="info" id="tvInfo"></span>
+    <button class="btn btn-soft" onclick="toggleQR()">📱 접속 QR</button>
+    <button class="btn btn-soft" onclick="openSlides(false)">📖 활동 방법</button>
+    <button class="btn btn-soft" onclick="showSentences()">📝 오늘의 문장</button>
+    <button class="btn btn-soft" onclick="closeRoom()">방 닫기</button>
+  </div>
+  <div class="tvgrid">
+    <div class="card qrbox" id="qrCard">
+      <h3>📱 QR로 들어와요</h3>
+      <div id="qr"></div>
+      <div class="url" id="qrUrl"></div>
+      <div class="codel" style="margin-top:12px">방 번호</div>
+      <div class="code" id="tvCode">0000</div>
+    </div>
+    <div class="card">
+      <div class="boarded">
+        <div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div style="flex:1;min-width:220px">
+            <h2>들어온 친구 <em id="tvCount">0</em>명</h2>
+            <div class="sub2" id="tvReady">활동 방법·마이크 시험 끝낸 친구 0/0</div>
+          </div>
+          <div id="tvBtns" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+        </div>
+      </div>
+      <div class="tvphase"><span class="bigtime" id="tvTime"></span><span class="hint" id="tvPhase"></span></div>
+      <div class="chips" id="tvChips"></div>
+      <div class="matches" id="tvMatches"></div>
+      <div id="tvAwards"></div>
+      <div class="summary" id="tvSummary"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 학생 들어가기 ===== -->
+<div id="joinScreen" class="screen wrap hide">
+  <div class="card join">
+    <h1>🙋 대결 방 들어가기</h1>
+    <div class="hint">TV에 보이는 방 번호 4자리를 넣어요</div>
+    <input type="tel" id="codeIn" maxlength="4" placeholder="0000" inputmode="numeric">
+    <input type="tel" id="numIn" class="small" maxlength="2" placeholder="내 번호 (예: 7)" inputmode="numeric">
+    <input type="text" id="nameIn" class="small" maxlength="8" placeholder="이름 (선생님만 봐요)">
+    <button class="btn btn-main" style="width:100%;margin-top:16px" onclick="joinRoom()">들어가기 ▶</button>
+    <div class="msg" id="joinMsg"></div>
+    <button class="btn btn-soft" style="margin-top:8px" onclick="show('homeScreen')">↩︎ 처음으로</button>
+  </div>
+</div>
+
+<!-- ===== 마이크 시험 ===== -->
+<div id="micScreen" class="screen wrap hide">
+  <div class="card mictest">
+    <h2 class="fd" style="color:var(--main-d)">🎤 마이크 시험</h2>
+    <p class="hint" style="font-size:15px;margin-top:6px">아래 문장을 또박또박 읽어 봐요. 통과하면 준비 끝!</p>
+    <div class="say" id="micSay">Hello, my friend!</div>
+    <button class="btn btn-yellow bb" style="width:100%" onclick="speak(MIC_SENTENCE)">🔊 먼저 들어 보기</button>
+    <button class="btn btn-main" style="width:100%;margin-top:10px" id="micBtn" onclick="micTest()">🎤 읽기</button>
+    <div class="res" id="micRes" style="margin-top:12px;font-weight:900;min-height:28px"></div>
+    <button class="btn btn-soft hide" style="margin-top:8px" id="micSelf" onclick="micSelfOk()">✅ 음성인식 없이 스스로 확인하며 하기</button>
+  </div>
+</div>
+
+<!-- ===== 대결 ===== -->
+<div id="playScreen" class="screen wrap hide">
+  <div id="waitBox" class="waitbox card">
+    <div class="big" id="waitEm">⏳</div>
+    <h2 id="waitTitle">준비 완료!</h2>
+    <p id="waitText">선생님이 시작하면 짝이 정해져요.<br>상대는 끝날 때까지 비밀이에요 🤫</p>
+    <p id="waitMe" style="margin-top:14px"></p>
+  </div>
+  <div id="gameBox" class="hide">
+    <div class="pbar">
+      <div class="pcard" id="pc0"><span class="dot p0"></span><span class="nm" id="nm0"></span><span class="sc" id="sc0">0</span></div>
+      <span class="vs">VS</span>
+      <div class="pcard" id="pc1"><span class="dot p1"></span><span class="nm" id="nm1"></span><span class="sc" id="sc1">0</span></div>
+    </div>
+    <div class="turnmsg" id="turnMsg"></div>
+    <div class="tbar"><i id="tbar"></i></div>
+    <div class="mtime" id="mtime"></div>
+    <div class="boardwrap"><div class="board" id="board"></div></div>
+    <div class="localbar localonly2"><button class="btn btn-soft" onclick="localQuit()">↩︎ 처음으로</button></div>
+  </div>
+</div>
+
+<!-- 읽기 창 -->
+<div class="modal hide" id="readModal">
+  <div class="sheet">
+    <div class="who" id="rWho"></div>
+    <div class="txt" id="rTxt"></div>
+    <div class="ko" id="rKo"></div>
+    <div class="tries" id="rTries"></div>
+    <div class="res" id="rRes"></div>
+    <button class="btn btn-yellow bb" id="rListen" onclick="speak(curSentence().en)">🔊 들어 보기</button>
+    <button class="btn btn-main bb" id="rMic" onclick="readNow()">🎤 읽기</button>
+    <button class="btn btn-soft bb" id="rCancel" onclick="sendAct({t:'cancel'})">다른 칸 고를래요</button>
+  </div>
+</div>
+
+<!-- 경기 결과 -->
+<div class="modal hide" id="endModal">
+  <div class="sheet endbox">
+    <div class="em" id="eEm">🏆</div>
+    <h2 id="eTitle"></h2>
+    <p id="eText"></p>
+    <div class="mine" id="eMine"></div>
+    <button class="btn btn-main bb" id="eBtn" onclick="closeEnd()">확인</button>
+  </div>
+</div>
+
+<!-- 슬라이드 -->
+<div class="slides hide" id="slides">
+  <div class="slide-sheet">
+    <div class="slide-top"><span>📖 활동 방법</span><span><span id="slNo"></span> &nbsp;<button class="btn btn-soft" style="padding:6px 12px" id="slClose" onclick="closeSlides()">✕ 닫기</button></span></div>
+    <div class="slide-title" id="slTitle"></div>
+    <div class="slide-body" id="slBody"></div>
+    <div class="slide-nav">
+      <button class="btn btn-soft" onclick="slideGo(-1)">◀</button>
+      <div class="dots" id="slDots"></div>
+      <button class="btn btn-main" id="slNext" onclick="slideGo(1)">다음 ▶</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast hide" id="toast"></div>
+
+<script>
+/* ============================================================
+   여기만 고치면 새 게임이 됩니다
+   ============================================================ */
+const gameName   = "커넥트4 읽기 대결";
+const storageKey = "connect4_read_settings";     // 이 기기에 설정 저장
+const classKey   = "c4read-";                     // 방 연결 이름 앞부분 (게임마다 다르게)
+const GRADES = [3,4,5,6];
+const LESSON_COUNT = {3:10, 4:10, 5:12, 6:12};   // 학년별 과 수
+const LESSON_TITLES = {   // 과 이름 (비워 두면 "Lesson n"으로 나와요)
+  3:["Hello, ABC!","What's This?","Sit Down, Please","How Many Cows?","Do You Like Apples?","I Can Jump","I Have a Pencil","I'm Happy","What Color Is It?","How's the Weather?"], 4:["How Are You?", "Who Is She?", "What Time Is It?", "Let's Play Soccer", "Where Is My Bag?", "What Are You Doing?", "Is This Your Jacket?", "Do You Want Some Chicken?", "What Day Is It Today?", "How Much Is It?"],
+  5:["Where Are You From?","Can I Sit Here?","My Favorite Subject Is Music","What Time Do You Have Dinner?","Whose Bottle Is This?","What Will You Do This Summer?","I Went to Dokdo","What Does He Look Like?","Where Is the Baseball Park?","How Much Are These Socks?","What's in the Kitchen?","What Do You Want to Do?"],
+  6:["I'm in the Sixth Grade","What Do You Want to Be?","When Is Your Birthday?","What's Wrong?","Who Painted This Picture?","I'm Going to Play Soccer","I'd Like to Have Watermelon Juice","Who Is Faster?","How Can I Get to the Library?","How Often Do You Eat Breakfast?","Do You Know about the Space Station?","Why Are You Happy?"],
+};
+const WORDS = {   // "학년-과": 문장 (한 줄에 "영어 | 우리말")
+  "4-1":`Good morning! | 좋은 아침이에요!
+Good afternoon! | 안녕하세요! (오후 인사)
+Good evening! | 안녕하세요! (저녁 인사)
+Good night! | 잘 자요!
+How are you? | 기분이 어때?
+I'm good. | 나는 좋아.
+I'm fine. | 나는 괜찮아.
+I'm great. | 나는 아주 좋아.
+Not bad. | 나쁘지 않아.
+I'm sleepy. | 나는 졸려.
+Thank you. | 고마워.
+What's your name? | 네 이름은 뭐니?
+My name is Eric. | 내 이름은 에릭이야.`,
+  "4-2":`Who is he? | 그는 누구니?
+He's my dad. | 그는 우리 아빠야.
+Who is she? | 그녀는 누구니?
+She's my mom. | 그녀는 우리 엄마야.
+She's my grandmother. | 그녀는 우리 할머니야.
+He's my grandfather. | 그는 우리 할아버지야.
+She's my sister. | 그녀는 우리 언니(누나·여동생)야.
+He's my brother. | 그는 우리 형(오빠·남동생)이야.
+He's my uncle. | 그는 우리 삼촌이야.
+She's my aunt. | 그녀는 우리 이모(고모)야.
+She's cute. | 그녀는 귀여워.
+He's tall. | 그는 키가 커.
+This is my family. | 이쪽은 우리 가족이야.`,
+  "4-3":`What time is it? | 몇 시야?
+It's eight o'clock. | 8시야.
+It's eleven o'clock. | 11시야.
+It's twelve o'clock. | 12시야.
+It's eight thirty. | 8시 30분이야.
+It's time for breakfast. | 아침 먹을 시간이야.
+It's time for school. | 학교 갈 시간이야.
+It's time for class. | 수업 시간이야.
+It's time for lunch. | 점심 먹을 시간이야.
+It's time for dinner. | 저녁 먹을 시간이야.
+It's time for bed. | 잘 시간이야.
+What time is it now? | 지금 몇 시야?
+It's one o'clock. | 1시야.`,
+  "4-4":`Let's play soccer. | 축구하자.
+Let's play basketball. | 농구하자.
+Let's play baseball. | 야구하자.
+Let's play badminton. | 배드민턴 치자.
+Let's play tennis. | 테니스 치자.
+Let's ride bikes. | 자전거 타자.
+Let's fly a drone. | 드론을 날리자.
+Sounds good. | 좋아.
+Sounds great. | 완전 좋아.
+Sorry. I can't. | 미안해. 나는 할 수 없어.
+Are you okay? | 너 괜찮니?
+Yes, I am. | 응, 나 괜찮아.
+Catch the ball! | 공을 잡아!`,
+  "4-5":`Where is my bag? | 내 가방 어디 있어?
+It's on the table. | 탁자 위에 있어.
+It's under the desk. | 책상 아래에 있어.
+It's in the bag. | 가방 안에 있어.
+Where is my cap? | 내 모자 어디 있어?
+It's on the chair. | 의자 위에 있어.
+Where is my phone? | 내 전화기 어디 있어?
+It's in my pocket. | 주머니 안에 있어.
+Where is my watch? | 내 시계 어디 있어?
+It's in the box. | 상자 안에 있어.
+Sorry? | 뭐라고?
+It's under the table. | 탁자 아래에 있어.
+Thank you. | 고마워.`,
+  "4-6":`What are you doing? | 너는 무엇을 하고 있니?
+I'm drawing a picture. | 나는 그림을 그리고 있어.
+I'm reading a book. | 나는 책을 읽고 있어.
+I'm watching TV. | 나는 TV를 보고 있어.
+I'm doing my homework. | 나는 숙제를 하고 있어.
+I'm flying a drone. | 나는 드론을 날리고 있어.
+I'm cleaning the park. | 나는 공원을 청소하고 있어.
+I'm picking up trash. | 나는 쓰레기를 줍고 있어.
+Can you help me? | 나 좀 도와줄 수 있니?
+Sure. | 물론이지.
+Let's make cookies. | 쿠키를 만들자.
+What is he doing? | 그는 무엇을 하고 있니?
+He's flying a drone. | 그는 드론을 날리고 있어.`,
+  "4-7":`Is this your jacket? | 이것은 네 재킷이니?
+Yes, it is. | 응, 맞아.
+No, it isn't. | 아니, 그것은 내 것이 아니야.
+Is this your coat? | 이것은 네 코트니?
+Is this your dress? | 이것은 네 원피스니?
+Is this your T-shirt? | 이것은 네 티셔츠니?
+Is this your skirt? | 이것은 네 치마니?
+Is this your belt? | 이것은 네 벨트니?
+Mine is red. | 내 것은 빨간색이야.
+Mine is blue. | 내 것은 파란색이야.
+Mine is yellow. | 내 것은 노란색이야.
+It's mine. | 그건 내 거야.
+I like your coat. | 네 코트가 마음에 들어.`,
+  "4-8":`Do you want some chicken? | 치킨을 좀 원하니?
+Yes, please. | 응, 부탁해.
+No, thanks. | 아니, 괜찮아.
+I want some curry. | 나는 카레를 좀 원해.
+Do you want some hamburgers? | 햄버거를 좀 원하니?
+I want some spaghetti. | 나는 스파게티를 좀 원해.
+Do you want some beef? | 소고기를 좀 원하니?
+Do you want some snacks? | 과자를 좀 원하니?
+I want some juice. | 나는 주스를 좀 원해.
+I want some milk. | 나는 우유를 좀 원해.
+I want some water. | 나는 물을 좀 원해.
+It's good! | 맛있어!
+Do you want some ice cream? | 아이스크림을 좀 원하니?`,
+  "4-9":`What day is it today? | 오늘은 무슨 요일이니?
+It's Monday. | 월요일이야.
+It's Tuesday. | 화요일이야.
+It's Wednesday. | 수요일이야.
+It's Thursday. | 목요일이야.
+It's Friday. | 금요일이야.
+It's Saturday. | 토요일이야.
+It's Sunday. | 일요일이야.
+I have soccer class today. | 나는 오늘 축구 수업이 있어.
+I have piano class today. | 나는 오늘 피아노 수업이 있어.
+I have violin class today. | 나는 오늘 바이올린 수업이 있어.
+I have computer class today. | 나는 오늘 컴퓨터 수업이 있어.
+I have dance class today. | 나는 오늘 춤 수업이 있어.`,
+  "4-10":`How much is it? | 이것은 얼마인가요?
+It's two hundred won. | 200원이에요.
+It's five hundred won. | 500원이에요.
+It's one thousand won. | 1,000원이에요.
+I like this jump rope. | 저는 이 줄넘기가 마음에 들어요.
+I like this soccer ball. | 저는 이 축구공이 마음에 들어요.
+I like this toy car. | 저는 이 장난감 자동차가 마음에 들어요.
+I like this hairpin. | 저는 이 머리핀이 마음에 들어요.
+I like this bat. | 저는 이 야구 방망이가 마음에 들어요.
+Can I help you? | 도와드릴까요?
+Yes, please. | 네, 부탁해요.
+I'll take it. | 이걸로 살게요.
+Here you are. | 여기 있어요.`,
+  "3-1":`Hi. | 안녕.
+Hello. | 안녕.
+Hi, Eric. | 안녕, 에릭.
+Hello, Amy. | 안녕, 에이미.
+Hello, Leo. | 안녕, 레오.
+Hello. My name is Amy. | 안녕. 내 이름은 에이미야.
+Hi. I'm Eric. | 안녕. 나는 에릭이야.
+My name is Leo. | 내 이름은 레오야.
+Hi, everyone! | 안녕, 모두들!
+Thank you. | 고마워.
+Goodbye, everyone. | 잘 가, 모두들.
+Great! | 좋아!`,
+  "3-2":`What's this? | 이것은 무엇이니?
+What's that? | 저것은 무엇이니?
+It's a bag. | 그것은 가방이야.
+It's a ball. | 그것은 공이야.
+It's a chair. | 그것은 의자야.
+It's a car. | 그것은 자동차야.
+It's a doll. | 그것은 인형이야.
+It's a cup. | 그것은 컵이야.
+It's a clock. | 그것은 시계야.
+Wow, it's big. | 우와, 그것은 크다.
+Wow, it's small. | 우와, 그것은 작다.
+It's a bag. It's small. | 그것은 가방이야. 그것은 작구나.`,
+  "3-3":`Sit down, please. | 앉으세요.
+Stand up, please. | 일어서세요.
+Open the door, please. | 문을 열어 주세요.
+Close the door, please. | 문을 닫아 주세요.
+Come here, please. | 이쪽으로 오세요.
+Don't run, please. | 뛰지 마세요.
+Look at me. | 저를 보세요.
+Okay. | 네.
+Good! | 좋아!
+Wow! Books! | 와! 책이다!
+Look, look, look at me. | 보다, 보다, 나를 보세요.
+Sit, sit, sit down. | 앉다, 앉다, 앉으세요.`,
+  "3-4":`How many ducks? | 오리가 몇 마리 있니?
+Four ducks. | 네 마리의 오리가 있어.
+How many pigs? | 돼지가 몇 마리 있니?
+Two pigs. | 두 마리의 돼지가 있어.
+How many cows? | 소가 몇 마리 있니?
+Three cows. | 세 마리의 소가 있어.
+How many cats? | 고양이가 몇 마리 있니?
+Five cats. | 다섯 마리의 고양이가 있어.
+How many dogs? | 개가 몇 마리 있니?
+One dog. | 한 마리의 개가 있어.
+How many rabbits? | 토끼가 몇 마리 있니?
+Look! What's that? | 봐! 저것은 무엇이니?`,
+  "3-5":`Do you like apples? | 너는 사과를 좋아하니?
+Yes, I do. | 응, 좋아해.
+No, I don't. | 아니, 좋아하지 않아.
+Do you like bananas? | 너는 바나나를 좋아하니?
+Do you like grapes? | 너는 포도를 좋아하니?
+Do you like pizza? | 너는 피자를 좋아하니?
+Do you like bread? | 너는 빵을 좋아하니?
+Do you like ice cream? | 너는 아이스크림을 좋아하니?
+I like salad. | 나는 샐러드를 좋아해.
+I like grapes and oranges. | 나는 포도와 오렌지를 좋아해.
+I don't like bread. | 나는 빵을 좋아하지 않아.
+I love bread. | 나는 빵을 정말 좋아해.`,
+  "3-6":`Can you swim? | 너는 수영할 수 있니?
+Yes, I can. | 응, 할 수 있어.
+No, I can't. | 아니, 할 수 없어.
+I can swim. | 나는 수영할 수 있어.
+I can jump. Can you jump? | 나는 점프할 수 있어. 너는 점프할 수 있니?
+Can you catch the ball? | 너는 공을 잡을 수 있니?
+I can kick. | 나는 찰 수 있어.
+I can dance. Can you dance? | 나는 춤출 수 있어. 너는 춤출 수 있니?
+Can you climb? | 너는 오를 수 있니?
+I can slide. | 나는 미끄럼틀을 탈 수 있어.
+You can do it. | 너는 할 수 있어.
+I can't run. | 나는 달릴 수 없어.`,
+  "3-7":`Do you have a pencil? | 너는 연필을 가지고 있니?
+Yes, I do. Here. | 응, 있어. 여기 있어.
+Do you have a ruler? | 너는 자를 가지고 있니?
+Do you have an eraser? | 너는 지우개를 가지고 있니?
+Do you have a notebook? | 너는 공책을 가지고 있니?
+Do you have a crayon? | 너는 크레파스를 가지고 있니?
+Do you have scissors? | 너는 가위를 가지고 있니?
+I have scissors. | 나는 가위를 가지고 있어.
+Do you have a glue stick? | 너는 풀을 가지고 있니?
+I have a glue stick. | 나는 풀을 가지고 있어.
+I have an eraser. | 나는 지우개를 가지고 있어.
+Thank you. | 고마워.`,
+  "3-8":`Happy birthday! | 생일 축하해!
+Thank you. I'm happy. | 고마워. 나는 행복해.
+How old are you? | 너는 몇 살이니?
+I'm nine years old. | 나는 아홉 살이야.
+I'm ten years old. | 나는 열 살이야.
+I'm seven years old. | 나는 일곱 살이야.
+I'm sad. | 나는 슬퍼.
+I'm hungry, too. | 나도 배고파.
+I'm angry. | 나는 화가 나.
+I'm tired. | 나는 피곤해.
+I'm happy, too! | 나도 행복해!
+Let's make a cake. | 케이크를 만들자.`,
+  "3-9":`What color is it? | 그것은 무슨 색이니?
+It's red. | 빨간색이야.
+It's yellow. | 노란색이야.
+It's green. | 초록색이야.
+It's brown. | 갈색이야.
+It's pink. | 분홍색이야.
+It's white. | 하얀색이야.
+It's blue. | 파란색이야.
+It's purple. | 보라색이야.
+I like it. | 나는 그것이 좋아.
+It's green. I like green. | 초록색이야. 나는 초록색을 좋아해.
+Wow, it's beautiful. | 우와, 아름다워.`,
+  "3-10":`How's the weather? | 날씨가 어때?
+It's cloudy. | 흐려.
+It's sunny. | 화창해.
+It's raining. | 비가 와.
+It's windy. | 바람이 불어.
+It's snowing. | 눈이 와.
+It's cold. | 추워.
+It's hot. | 더워.
+Let's go outside. | 밖에 나가자.
+Do you have an umbrella? | 너는 우산을 가지고 있니?
+Let's make a snowman. | 눈사람을 만들자.
+Do you have a hat? | 너는 모자를 가지고 있니?`,
+  "5-1":`Where are you from? | 너는 어디에서 왔니?
+I'm from France. | 나는 프랑스에서 왔어.
+I'm from Canada. | 나는 캐나다에서 왔어.
+I'm from Korea. | 나는 한국에서 왔어.
+I'm from Brazil. | 나는 브라질에서 왔어.
+I'm from Kenya. | 나는 케냐에서 왔어.
+I'm from Vietnam. | 나는 베트남에서 왔어.
+This is my friend, Amber. | 이 아이는 내 친구 앰버야.
+Nice to meet you. | 만나서 반가워.
+Nice to meet you, too. | 나도 만나서 반가워.
+You can play the drum here. | 여기서 북을 칠 수 있어.
+This is for you. | 이건 너를 위한 거야.`,
+  "5-2":`Can I sit here? | 여기 앉아도 되니?
+Yes, you can. | 응, 돼.
+Sorry, you can't. | 미안하지만, 안 돼.
+Can I take a picture? | 사진을 찍어도 되니?
+Can I have some cookies? | 쿠키를 좀 먹어도 되니?
+Can I play games? | 게임을 해도 되니?
+Can I ride a bike? | 자전거를 타도 되니?
+Can I get a map? | 지도를 받을 수 있을까요?
+Can I touch it? | 그것을 만져도 되나요?
+Can I use this crayon? | 이 크레파스를 써도 되나요?
+You're welcome. | 천만에요.
+Have a good time! | 즐거운 시간 보내세요!`,
+  "5-3":`What's your favorite subject? | 네가 가장 좋아하는 과목은 뭐니?
+My favorite subject is art. | 내가 가장 좋아하는 과목은 미술이야.
+My favorite subject is science. | 내가 가장 좋아하는 과목은 과학이야.
+My favorite subject is English. | 내가 가장 좋아하는 과목은 영어야.
+My favorite subject is music. | 내가 가장 좋아하는 과목은 음악이야.
+My favorite subject is math. | 내가 가장 좋아하는 과목은 수학이야.
+My favorite subject is Korean. | 내가 가장 좋아하는 과목은 국어야.
+Do you like math? | 너는 수학을 좋아하니?
+I like drawing pictures. | 나는 그림 그리는 것을 좋아해.
+Do you like playing games? | 너는 게임하는 것을 좋아하니?
+Yes, I do. How about you? | 응, 좋아해. 너는 어때?
+Let's play games together. | 같이 게임하자.`,
+  "5-4":`What time do you get up? | 너는 몇 시에 일어나니?
+I get up at 7:00. | 나는 7시에 일어나.
+What time do you go to school? | 너는 몇 시에 학교에 가니?
+I go to school at 8:20. | 나는 8시 20분에 학교에 가.
+What time do you get home? | 너는 몇 시에 집에 오니?
+I get home at 5:00. | 나는 5시에 집에 와.
+What time do you have dinner? | 너는 몇 시에 저녁을 먹니?
+I have dinner at 6:20. | 나는 6시 20분에 저녁을 먹어.
+What time do you go to bed? | 너는 몇 시에 자니?
+I go to bed at 9:00. | 나는 9시에 자.
+What time do you exercise? | 너는 몇 시에 운동하니?
+I exercise every morning. | 나는 매일 아침 운동해.`,
+  "5-5":`Whose cap is this? | 이것은 누구의 모자니?
+It's Amber's. | 앰버의 것이야.
+Whose bottle is this? | 이것은 누구의 물병이니?
+Whose watch is this? | 이것은 누구의 시계니?
+Whose glove is this? | 이것은 누구의 장갑이니?
+Whose phone is this? | 이것은 누구의 전화기니?
+Whose umbrella is this? | 이것은 누구의 우산이니?
+Is this your watch? | 이거 네 시계니?
+Yes, it is. Thank you. | 응, 맞아. 고마워.
+No, it's not. Mine is green. | 아니야. 내 것은 초록색이야.
+It's mine. | 그것은 내 거야.
+It has a big star. | 그것에는 큰 별이 있어.`,
+  "5-6":`What will you do this summer? | 너는 이번 여름에 무엇을 할 거니?
+I will read many books. | 나는 책을 많이 읽을 거야.
+I will go to a science camp. | 나는 과학 캠프에 갈 거야.
+I will visit my cousin. | 나는 사촌을 방문할 거야.
+I will go to the beach. | 나는 바닷가에 갈 거야.
+What will you do for the Earth? | 너는 지구를 위해 무엇을 할 거니?
+I will use less plastic. | 나는 플라스틱을 덜 쓸 거야.
+I will pick up trash. | 나는 쓰레기를 주울 거야.
+I will save energy. | 나는 에너지를 절약할 거야.
+I will turn off the lights. | 나는 불을 끌 거야.
+That sounds good. | 그거 좋다.
+The Earth looks sick. | 지구가 아파 보여.`,
+  "5-7":`What did you do during the vacation? | 너는 방학 동안 무엇을 했니?
+I rode in a boat. | 나는 배를 탔어.
+It was fun. | 재미있었어.
+What did you do last weekend? | 너는 지난 주말에 무엇을 했니?
+It was great. | 정말 좋았어.
+I swam at the beach. | 나는 바닷가에서 수영했어.
+I went to a music festival. | 나는 음악 축제에 갔어.
+I saw many stars at night. | 나는 밤에 별을 많이 봤어.
+I went to Dokdo. | 나는 독도에 갔어.
+How was your vacation? | 방학은 어땠니?
+I went camping and saw many stars. | 나는 캠핑을 가서 별을 많이 봤어.
+I met my favorite singer. | 나는 가장 좋아하는 가수를 만났어.`,
+  "5-8":`What does your sister look like? | 너의 여동생은 어떻게 생겼니?
+She has long straight hair. | 그녀는 긴 생머리야.
+What does he look like? | 그는 어떻게 생겼니?
+He has short curly hair. | 그는 짧은 곱슬머리야.
+He's wearing a blue T-shirt. | 그는 파란색 티셔츠를 입고 있어.
+What does she look like? | 그녀는 어떻게 생겼니?
+She's wearing a yellow dress. | 그녀는 노란색 원피스를 입고 있어.
+He has short straight hair. | 그는 짧은 생머리야.
+He's wearing black glasses. | 그는 검은 안경을 쓰고 있어.
+She has long curly hair. | 그녀는 긴 곱슬머리야.
+She has brown eyes. | 그녀는 갈색 눈을 가졌어.
+My brother is wearing black pants. | 내 남동생은 검은 바지를 입고 있어.`,
+  "5-9":`Excuse me. Where is the bus stop? | 실례합니다. 버스 정류장이 어디에 있나요?
+Go straight and turn right. | 곧장 가서 오른쪽으로 도세요.
+Where is the baseball park? | 야구장이 어디에 있나요?
+Go straight and turn left. | 곧장 가서 왼쪽으로 도세요.
+Where is the zoo? | 동물원이 어디에 있나요?
+Where is the market? | 시장이 어디에 있나요?
+Where is the donut shop? | 도넛 가게가 어디에 있나요?
+It's next to the park. | 공원 옆에 있어요.
+Go straight two blocks. | 두 블록 곧장 가세요.
+Turn left at the bus stop. | 버스 정류장에서 왼쪽으로 도세요.
+It's on your right. | 오른쪽에 있어요.
+It's on your left. | 왼쪽에 있어요.`,
+  "5-10":`How much are these pants? | 이 바지는 얼마예요?
+They're 30,000 won. | 30,000원이에요.
+How much are these socks? | 이 양말은 얼마예요?
+They're 1,000 won. | 1,000원이에요.
+How much are these sunglasses? | 이 선글라스는 얼마예요?
+How much are these gloves? | 이 장갑은 얼마예요?
+How much are these shoes? | 이 신발은 얼마예요?
+They're 10,000 won. | 10,000원이에요.
+What color do you want? | 무슨 색을 원하세요?
+I want blue. | 파란색을 원해요.
+What size do you want? | 몇 사이즈를 원하세요?
+They cost too much. | 너무 비싸요.`,
+  "5-11":`What's in the bedroom? | 침실에 무엇이 있니?
+There is a big bed. | 큰 침대가 있어.
+What's in the bathroom? | 욕실에 무엇이 있니?
+There is a hairdryer. | 헤어드라이어가 있어.
+What's in the living room? | 거실에 무엇이 있니?
+There are two tables. | 탁자가 두 개 있어.
+What's in the kitchen? | 부엌에 무엇이 있니?
+There are two chairs. | 의자가 두 개 있어.
+There is a small table. | 작은 탁자가 있어.
+There are many books. | 책이 많이 있어.
+This is the living room. | 여기는 거실이야.
+It's a traditional Korean house. | 그것은 한국 전통 가옥이에요.`,
+  "5-12":`What do you want to do? | 너는 무엇을 하고 싶니?
+I want to go hiking. | 나는 등산하러 가고 싶어.
+I want to go shopping. | 나는 쇼핑하러 가고 싶어.
+I want to learn the guitar. | 나는 기타를 배우고 싶어.
+I want to make a dance video. | 나는 춤 영상을 만들고 싶어.
+I want to go to the beach. | 나는 바닷가에 가고 싶어.
+I want to go fishing, too. | 나는 낚시도 하러 가고 싶어.
+I want to go camping. | 나는 캠핑하러 가고 싶어.
+What do you want to do this weekend? | 너는 이번 주말에 무엇을 하고 싶니?
+How was your trip? | 여행은 어땠니?
+It was good. We went hiking. | 좋았어요. 우리는 등산을 갔어요.
+Do you want to take a picture? | 너는 사진을 찍고 싶니?`,
+  "6-1":`What grade are you in? | 너는 몇 학년이니?
+I'm in the sixth grade. | 나는 6학년이야.
+I'm in the first grade. | 나는 1학년이야.
+I'm in the third grade. | 나는 3학년이야.
+I'm in the fifth grade. | 나는 5학년이야.
+Where is your classroom? | 너의 교실은 어디에 있니?
+It's on the first floor. | 1층에 있어.
+It's on the second floor. | 2층에 있어.
+Can I help you? | 내가 도와줄까?
+I can't find my classroom. | 나는 나의 교실을 찾을 수 없어.
+Go to the science room. | 과학실로 가세요.
+How was the game? | 경기는 어땠니?`,
+  "6-2":`What do you want to be? | 너는 무엇이 되고 싶니?
+I want to be a zookeeper. | 나는 사육사가 되고 싶어.
+I want to be a musical actor. | 나는 뮤지컬 배우가 되고 싶어.
+I want to be an astronaut. | 나는 우주 비행사가 되고 싶어.
+I want to be a story writer. | 나는 작가가 되고 싶어.
+I want to be a teacher. | 나는 선생님이 되고 싶어.
+I want to be a pilot. | 나는 비행기 조종사가 되고 싶어.
+I want to be a soccer player. | 나는 축구 선수가 되고 싶어.
+I want to be a car designer. | 나는 자동차 디자이너가 되고 싶어.
+I want to be a scientist. | 나는 과학자가 되고 싶어.
+I'm good at making robots. | 나는 로봇 만들기를 잘해.
+What's your dream? | 너의 꿈은 뭐니?`,
+  "6-3":`When is your birthday? | 너의 생일은 언제니?
+It's on June 4th. | 6월 4일이야.
+It's on January 2nd. | 1월 2일이야.
+It's on March 3rd. | 3월 3일이야.
+It's on April 1st. | 4월 1일이야.
+It's on May 12th. | 5월 12일이야.
+When is your soccer game? | 너의 축구 경기는 언제야?
+It's on July 2nd. | 7월 2일이야.
+When is the book festival? | 책 축제는 언제니?
+Can you come to my birthday party? | 내 생일 파티에 올 수 있니?
+Sure, I can. | 물론이지, 갈 수 있어.
+Sorry. I can't. | 미안해. 갈 수 없어.`,
+  "6-4":`What's wrong? | 어디가 아프니?
+I have a cold. | 나는 감기에 걸렸어.
+I have a fever. | 나는 열이 나.
+I have a runny nose. | 나는 콧물이 나.
+I have a toothache. | 나는 이가 아파.
+I have a headache. | 나는 머리가 아파.
+I don't feel well. | 나는 몸이 좋지 않아.
+That's too bad. | 그거 참 안됐구나.
+You should see a doctor. | 너는 병원에 가 봐야 해.
+You should get some rest. | 너는 좀 쉬어야 해.
+You should go to bed early. | 너는 일찍 자야 해.
+You should brush your teeth well. | 너는 이를 잘 닦아야 해.`,
+  "6-5":`Who painted this picture? | 누가 이 그림을 그렸니?
+Van Gogh did. | 반 고흐가 그렸어.
+Van Gogh painted this picture. | 반 고흐가 이 그림을 그렸어요.
+Who built this? | 누가 이것을 건설했나요?
+Who drew this? | 누가 이것을 그렸나요?
+Who made this? | 누가 이것을 만들었나요?
+Who wrote this? | 누가 이것을 썼나요?
+Who made this airplane? | 누가 이 비행기를 만들었니?
+Who drew this picture? | 누가 이 그림을 그렸니?
+Who wrote these letters? | 누가 이 편지들을 썼니?
+Who broke the cup? | 누가 컵을 깨뜨렸니?
+I did. | 내가 했어.`,
+  "6-6":`What are you going to do this weekend? | 너는 이번 주말에 무엇을 할 계획이니?
+I'm going to play soccer. | 나는 축구를 할 거야.
+I'm going to visit my grandmother. | 나는 할머니 댁을 방문할 거야.
+I'm going to see a soccer game. | 나는 축구 경기를 볼 거야.
+I'm going to do a science project. | 나는 과학 프로젝트를 할 거야.
+I'm going to watch a movie. | 나는 영화를 볼 거야.
+I'm going to stay home. | 나는 집에서 머무를 거야.
+What are you going to do for the class festival? | 너는 학급 학예회에서 무엇을 할 계획이니?
+I'm going to do taekwondo. | 나는 태권도를 할 거야.
+I'm going to dance. | 나는 춤을 출 거야.
+I'm going to sing a song. | 나는 노래를 부를 거야.
+Have a good time. | 즐거운 시간 보내.`,
+  "6-7":`What would you like to have? | 무엇을 드시겠어요?
+I'd like to have spaghetti. | 저는 스파게티를 먹을게요.
+I'd like to have carrot juice. | 저는 당근주스를 마실게요.
+I'd like to have watermelon juice. | 저는 수박주스를 마실게요.
+I'd like to have cheese spaghetti. | 저는 치즈스파게티를 먹을게요.
+I'd like to have a tomato pizza. | 저는 토마토피자를 먹을게요.
+I'd like to have fruit salad. | 저는 과일샐러드를 먹을게요.
+I'd like to have chicken curry. | 저는 치킨카레를 먹을게요.
+I'd like to have an egg sandwich. | 저는 달걀 샌드위치를 먹을게요.
+How's your chicken curry? | 치킨카레 맛은 어때?
+It's delicious. | 맛있어.
+It's sweet. | 달콤해.`,
+  "6-8":`Who is faster? | 누가 더 빠르니?
+Who is taller? | 누가 더 키가 크니?
+Who is stronger? | 누가 더 힘이 세니?
+Who is bigger? | 누가 더 크니?
+Kelly is stronger than Brian. | 켈리가 브라이언보다 더 힘이 세요.
+Chris is stronger than Ben. | 크리스가 벤보다 더 힘이 세.
+Which is bigger? | 어느 것이 더 크니?
+Which is heavier? | 어느 것이 더 무겁니?
+The orange is heavier than the apple. | 오렌지가 사과보다 더 무거워.
+The green car is bigger than the yellow car. | 초록색 차가 노란색 차보다 더 커.
+The red line is longer than the blue line. | 빨간 선이 파란 선보다 더 길어.
+I'm smaller than a dog. | 나는 개보다 더 작아.`,
+  "6-9":`How can I get to the library? | 도서관에 어떻게 갈 수 있나요?
+You can get there by bike. | 자전거를 타고 갈 수 있어요.
+How can I get to the hospital? | 병원에 어떻게 갈 수 있나요?
+You can get there by subway. | 지하철을 타고 갈 수 있어요.
+How can I get to the zoo? | 동물원에 어떻게 갈 수 있나요?
+You can get there by bus. | 버스를 타고 갈 수 있어요.
+How can I get to the bank? | 은행에 어떻게 갈 수 있나요?
+You can get there on foot. | 걸어서 갈 수 있어요.
+How can I get to the market? | 시장에 어떻게 갈 수 있나요?
+You can get there by train. | 기차를 타고 갈 수 있어요.
+It's in front of the ice cream shop. | 아이스크림 가게 앞에 있어요.
+It's next to the hospital. | 병원 옆에 있어요.`,
+  "6-10":`How often do you eat breakfast? | 너는 얼마나 자주 아침을 먹니?
+How often do you wash your hands? | 얼마나 자주 손을 씻니?
+Six times a day. | 하루에 여섯 번.
+How often do you brush your teeth? | 얼마나 자주 이를 닦니?
+Three times a day. | 하루에 세 번.
+How often do you exercise? | 얼마나 자주 운동하니?
+Twice a week. | 일주일에 두 번.
+How often do you eat fast food? | 얼마나 자주 패스트푸드를 먹니?
+Three times a week. | 일주일에 세 번.
+I exercise twice a week. | 나는 일주일에 두 번 운동해.
+You should eat breakfast every day. | 너는 매일 아침을 먹어야 해.
+Good for you. | 잘했어.`,
+  "6-11":`Do you know about the space station? | 너는 우주 정거장에 대해 알고 있니?
+Yes, I know about it. | 응, 나는 그것에 대해 알고 있어.
+Do you know about space food? | 너는 우주 식량에 대해 알고 있니?
+Do you know about the sleeping bag? | 너는 침낭에 대해 알고 있니?
+No, I have no idea. | 아니, 나는 전혀 몰라.
+It's a home for astronauts. | 그곳은 우주 비행사들의 집이야.
+Do you know about Seoul? | 너는 서울에 대해 알고 있니?
+Seoul is a big city. | 서울은 큰 도시야.
+There are many beautiful places in Seoul. | 서울에는 아름다운 곳이 많아.
+It's a traditional Korean drink. | 그것은 한국 전통 음료야.
+How was your food? | 음식은 어땠어요?
+It was nice! | 좋았어요!`,
+  "6-12":`Why are you happy? | 너는 왜 행복하니?
+Because I won the baseball game. | 야구 경기에서 이겼기 때문이야.
+Why are you tired? | 너는 왜 피곤하니?
+Because I stayed up late last night. | 어젯밤에 늦게까지 깨어 있었기 때문이야.
+Why are you angry? | 너는 왜 화가 났니?
+Because my brother broke my robot. | 내 남동생이 내 로봇을 망가뜨렸기 때문이야.
+Why are you worried? | 너는 왜 걱정하니?
+Because I have a math quiz. | 수학 시험이 있기 때문이야.
+Why are you sad? | 너는 왜 슬프니?
+Because I can't see you. | 선생님을 볼 수 없기 때문이에요.
+Because we'll go to the same school. | 우리가 같은 학교에 가기 때문이야.
+I feel the same. | 나도 같은 기분이야.`,
+};
+const SETTINGS = {
+  cols:7, rows:6,      // 판 크기
+  turnSec:30,          // 한 차례(고르기+읽기) 초
+  roundMin:15,         // 한 판 전체 분 (0 = 첫 짝 경기가 다 끝나면 판 끝)
+  matchMin:5,          // 한 경기 최대 분 (0 = 끝까지)
+  rounds:1,            // 판 수
+  pass:80,             // 통과 점수
+  tries:3,             // 한 차례 읽기 기회
+  meaning:true, listen:true,
+  aiRate:70,           // 남는 1명과 붙는 로봇 성공률 (0 = 로봇 없음)
+  autoNext:true,
+};
+const PRESETS = [
+  {name:"빠르게", cols:5, rows:5, desc:"5×5 · 첫 수업·짧은 활동"},
+  {name:"기본 (추천)", cols:7, rows:6, desc:"7×6 · 40분에 2~3판"},
+  {name:"넉넉히", cols:7, rows:6, turnSec:40, desc:"7×6 · 한 차례 40초"},
+  {name:"길게", cols:8, rows:7, desc:"8×7 · 한 판으로 끝"},
+];
+const MIC_SENTENCE = "Hello, my friend!";
+/* ============================================================ */
+
+const NEED = 4;
+const C4_MODE = "tv";   // "tv" = 선생님 주소, "student" = 학생 주소, "" = 한 파일로 모두
+const $ = id => document.getElementById(id);
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('hide', s.id!==id)); window.scrollTo(0,0); }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+let toastT=null;
+function toast(msg,ms){ const t=$('toast'); t.textContent=msg; t.classList.remove('hide'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.add('hide'), ms||2600); }
+function fmt(ms){ ms=Math.max(0,ms); const s=Math.ceil(ms/1000); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+
+function parseLines(t){
+  return String(t||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+    const i=l.indexOf('|'); return i<0?{en:l,ko:''}:{en:l.slice(0,i).trim(),ko:l.slice(i+1).trim()};
+  }).filter(x=>x.en);
+}
+
+/* ---------------- ENGINE START ---------------- */
+function grid(r,c,v){ return Array.from({length:r},()=>Array(c).fill(v)); }
+function newMatch(id,names,cfg,lines,ai){
+  const n=cfg.cols*cfg.rows, pool=[]; while(pool.length<n) pool.push(...shuffle(lines));
+  const now=Date.now();
+  const m={id,names,ai:(ai==null?null:ai),aiRate:cfg.aiRate||0,cols:cfg.cols,rows:cfg.rows,turnSec:cfg.turnSec,maxTries:cfg.tries,
+    owner:grid(cfg.rows,cfg.cols,null),text:[],turn:Math.random()<.5?0:1,sel:null,tries:0,reads:[0,0],
+    turnEnd:now+cfg.turnSec*1000,end:cfg.matchMin>0?now+cfg.matchMin*60000:null,
+    done:false,winner:null,line:null,reason:'',ev:null,evSeq:0,last:null,aiAt:null};
+  for(let r=0;r<cfg.rows;r++){ m.text.push([]); for(let c=0;c<cfg.cols;c++) m.text[r].push(pool[r*cfg.cols+c]); }
+  return m;
+}
+function lowest(m,c){ for(let r=m.rows-1;r>=0;r--) if(m.owner[r][c]===null) return r; return -1; }
+function emit(m,k,p){ m.evSeq++; m.ev={k,p,seq:m.evSeq}; }
+function nextTurn(m){ m.turn=1-m.turn; m.sel=null; m.tries=0; m.turnEnd=Date.now()+m.turnSec*1000; m.aiAt=null; }
+function lineAt(m,r,c,p){
+  let best=[[r,c]];
+  for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){
+    const line=[[r,c]];
+    for(const s of [1,-1]){ let nr=r+dr*s,nc=c+dc*s;
+      while(nr>=0&&nr<m.rows&&nc>=0&&nc<m.cols&&m.owner[nr][nc]===p){ line.push([nr,nc]); nr+=dr*s; nc+=dc*s; } }
+    if(line.length>best.length) best=line;
+  }
+  return best;
+}
+function longest(m,p){ let b=0; for(let r=0;r<m.rows;r++) for(let c=0;c<m.cols;c++) if(m.owner[r][c]===p) b=Math.max(b,lineAt(m,r,c,p).length); return b; }
+function isFull(m){ return m.owner[0].every(v=>v!==null); }
+function wouldWin(m,r,c,p){ if(m.owner[r][c]!==null) return false; m.owner[r][c]=p; const ok=lineAt(m,r,c,p).length>=NEED; m.owner[r][c]=null; return ok; }
+function finish(m,w,line,reason){ m.done=true; m.winner=w; m.line=line; m.reason=reason; m.sel=null; }
+function finishByScore(m,reason){
+  let w=null; const a=m.reads[0], b=m.reads[1];
+  if(a!==b) w=a>b?0:1; else { const la=longest(m,0), lb=longest(m,1); if(la!==lb) w=la>lb?0:1; }
+  finish(m,w,null,reason);
+}
+function act(m,p,a){
+  if(!m||m.done||p!==m.turn) return false;
+  if(a.t==='pick'){ const r=lowest(m,a.c); if(r<0) return false; m.sel={r,c:a.c}; return true; }
+  if(a.t==='cancel'){ if(!m.sel) return false; m.sel=null; return true; }
+  if(a.t==='read'){
+    if(!m.sel) return false;
+    if(a.ok){
+      const {r,c}=m.sel; m.owner[r][c]=p; m.reads[p]++; m.last={r,c}; m.sel=null;
+      const ln=lineAt(m,r,c,p);
+      if(ln.length>=NEED){ finish(m,p,ln,'connect'); return true; }
+      if(isFull(m)){ finishByScore(m,'full'); return true; }
+      emit(m,'place',p); nextTurn(m); return true;
+    }
+    m.tries++;
+    if(m.tries>=m.maxTries){ emit(m,'pass',p); nextTurn(m); } else emit(m,'retry',p);
+    return true;
+  }
+  return false;
+}
+function aiMove(m){
+  const me=m.ai, op=1-me, cols=[]; for(let c=0;c<m.cols;c++) if(lowest(m,c)>=0) cols.push(c);
+  if(!cols.length) return;
+  let pick=null;
+  for(const who of [me,op]){ for(const c of cols){ if(wouldWin(m,lowest(m,c),c,who)){ pick=c; break; } } if(pick!==null) break; }
+  if(pick===null){ const mid=(m.cols-1)/2; pick=cols.map(c=>({c,k:Math.abs(c-mid)+Math.random()*2.2})).sort((x,y)=>x.k-y.k)[0].c; }
+  act(m,me,{t:'pick',c:pick});
+  act(m,me,{t:'read',ok:Math.random()*100<m.aiRate});
+}
+function tickMatch(m){
+  if(m.done) return false; const now=Date.now();
+  if(m.end&&now>=m.end){ finishByScore(m,'time'); return true; }
+  if(now>=m.turnEnd){ emit(m,'timeout',m.turn); nextTurn(m); return true; }
+  if(m.ai!==null&&m.turn===m.ai){
+    if(!m.aiAt) m.aiAt=now+2500+Math.random()*3000;
+    else if(now>=m.aiAt){ m.aiAt=null; aiMove(m); return true; }
+  }
+  return false;
+}
+
+/* 읽기 채점 */
+const CONTR={"i'm":"i am","you're":"you are","he's":"he is","she's":"she is","it's":"it is","we're":"we are","they're":"they are",
+ "that's":"that is","what's":"what is","where's":"where is","there's":"there is","who's":"who is","how's":"how is","let's":"let us",
+ "i'd":"i would","i'll":"i will","you'll":"you will","we'll":"we will","don't":"do not","doesn't":"does not","didn't":"did not",
+ "isn't":"is not","aren't":"are not","wasn't":"was not","weren't":"were not","can't":"can not","cannot":"can not","won't":"will not",
+ "haven't":"have not","i've":"i have","couldn't":"could not","shouldn't":"should not"};
+const NUMW=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
+const ORDW={first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,eleventh:11,twelfth:12,thirteenth:13,fourteenth:14,fifteenth:15,sixteenth:16,seventeenth:17,eighteenth:18,nineteenth:19,twentieth:20,thirtieth:30};
+const TENW=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+function numWords(n){ if(n<=20) return NUMW[n]; if(n<100) return TENW[Math.floor(n/10)]+(n%10?' '+NUMW[n%10]:'');
+  if(n<1000) return NUMW[Math.floor(n/100)]+' hundred'+(n%100?' '+numWords(n%100):'');
+  if(n<1000000) return numWords(Math.floor(n/1000))+' thousand'+(n%1000?' '+numWords(n%1000):''); return String(n); }
+function words(s){
+  s=String(s).toLowerCase().replace(/(\d),(\d{3})/g,'$1$2').replace(/\b(\d{1,2}):00\b/g,'$1').replace(/\b(\d{1,2}):(\d{2})\b/g,'$1 $2').replace(/[’‘`]/g,"'").replace(/[^a-z0-9' ]+/g,' ');
+  const out=[];
+  for(let w of s.split(/\s+/)){ w=w.replace(/^'+|'+$/g,''); if(!w) continue;
+    if(/^\d+$/.test(w)){ numWords(+w).split(' ').forEach(x=>out.push(x)); continue; }
+    { const o=w.match(/^(\d{1,2})(st|nd|rd|th)$/); if(o) w='#'+(+o[1]); else if(ORDW[w]) w='#'+ORDW[w]; }
+    (CONTR[w]||w).split(' ').forEach(x=>x&&out.push(x)); }
+  return out;
+}
+function lev(a,b){ const d=Array.from({length:a.length+1},(_,i)=>[i]); for(let j=1;j<=b.length;j++) d[0][j]=j;
+  for(let i=1;i<=a.length;i++) for(let j=1;j<=b.length;j++) d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  return d[a.length][b.length]; }
+function sim(a,b){ if(a===b) return 1; return 1-lev(a,b)/Math.max(a.length,b.length); }
+function scoreSentence(target,heard){
+  const T=words(target), H=words(heard); if(!T.length) return 100; if(!H.length) return 0;
+  const cand=H.slice(); for(let i=0;i<H.length-1;i++) cand.push(H[i]+H[i+1]);
+  let tot=0;
+  for(const w of T){ let b=0; for(const h of cand){ const s=sim(w,h); if(s>b) b=s; }
+    tot += b>=0.75 ? b*100 : (b>=0.5 ? b*50 : 0); }
+  return Math.round(tot/T.length);
+}
+function bestScore(target,alts){ let b=0; for(const a of alts) b=Math.max(b,scoreSentence(target,a)); return b; }
+/* ---------------- ENGINE END ---------------- */
+
+/* ---------------- 소리 ---------------- */
+function speak(t){ try{ if(!('speechSynthesis' in window)) return; speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t); u.lang='en-US'; u.rate=0.85;
+  const v=speechSynthesis.getVoices().find(v=>/en[-_]US/i.test(v.lang)); if(v) u.voice=v; speechSynthesis.speak(u); }catch(e){} }
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recBusy=false;
+function listenOnce(onDone,onErr){
+  if(!SR){ onErr('unsupported'); return; }
+  if(recBusy) return; recBusy=true;
+  let fin=false; const rec=new SR();
+  rec.lang='en-US'; rec.interimResults=false; rec.maxAlternatives=5; rec.continuous=false;
+  const end=(f)=>{ if(fin) return; fin=true; recBusy=false; clearTimeout(tm); try{rec.abort();}catch(e){} f(); };
+  rec.onresult=e=>{ const alts=[]; for(const res of e.results) for(let i=0;i<res.length;i++) alts.push(res[i].transcript); end(()=>onDone(alts)); };
+  rec.onerror=e=>end(()=>onErr(e.error||'error'));
+  rec.onend=()=>end(()=>onErr('no-speech'));
+  const tm=setTimeout(()=>end(()=>onErr('no-speech')),9000);
+  try{ rec.start(); }catch(e){ end(()=>onErr('error')); }
+}
+function errText(e){
+  if(e==='not-allowed'||e==='service-not-allowed') return '🎙️ 마이크를 허용해 주세요 (주소창 옆 자물쇠 → 마이크 허용)';
+  if(e==='unsupported') return '이 기기는 음성인식이 안 돼요. 선생님께 알려 주세요';
+  if(e==='network') return '인터넷이 잠깐 끊겼어요. 다시 읽어 볼까요?';
+  return '소리가 잘 안 들렸어요. 태블릿을 한 뼘 떨어뜨리고 다시 읽어요 🙂';
+}
+
+/* ---------------- 설정 화면 ---------------- */
+let S=loadSettings(), LOCAL_SETUP=false;
+function loadSettings(){
+  const s={...SETTINGS};
+  try{ const v=JSON.parse(localStorage.getItem(storageKey)||'null'); if(v) Object.assign(s,v); }catch(e){}
+  if(!s.grade){ s.grade=5; s.lesson=7; }
+  if(!s.text){ s.text=lessonText(s.grade,s.lesson); s.setName=lessonName(s.grade,s.lesson); }
+  return s;
+}
+function customLessons(){ try{ return JSON.parse(localStorage.getItem(storageKey+'_lessons')||'{}')||{}; }catch(e){ return {}; } }
+function lessonText(g,l){ const c=customLessons(), k=g+'-'+l; return (c[k]!=null?c[k]:(WORDS[k]||'')).trim(); }
+function lessonTitle(g,l){ return (LESSON_TITLES[g]||[])[l-1]||''; }
+function lessonName(g,l){ const t=lessonTitle(g,l); return `${g}학년 Lesson ${l}`+(t?'. '+t:''); }
+function saveSettings(){ try{ localStorage.setItem(storageKey, JSON.stringify(S)); }catch(e){} }
+const TIME_STEPS=[
+  {k:'turnSec',t:'한 차례 (고르기+읽기)',h:'',min:15,max:90,step:5,u:'초'},
+  {k:'matchMin',t:'한 경기 최대',h:'0 = 끝까지. 시간이 되면 더 많이 읽은 쪽 승',min:0,max:20,step:1,u:'분'},
+  {k:'roundMin',t:'한 판 전체',h:'이 시간 동안 경기를 끝낸 친구는 새 친구와 다음 경기. 0 = 첫 짝 경기가 다 끝나면 판 끝',min:0,max:40,step:1,u:'분',net:1},
+  {k:'rounds',t:'판 수',h:'이 판까지 끝나면 시상식으로',min:1,max:5,step:1,u:'판',net:1},
+];
+const READ_STEPS=[{k:'tries',t:'한 차례 읽기 기회',h:'다 틀리면 차례가 넘어가요',min:1,max:3,step:1,u:'번'}];
+function openSetup(local){
+  LOCAL_SETUP=!!local;
+  $('setupTitle').textContent = local ? '👫 한 기기에서 둘이 · 설정' : '📺 방 설정';
+  document.querySelectorAll('.netonly').forEach(e=>e.classList.toggle('hide',LOCAL_SETUP));
+  document.querySelectorAll('.localonly').forEach(e=>e.classList.toggle('hide',!LOCAL_SETUP));
+  $('setupMsg').textContent='';
+  const cs=$('colsSel'), rs=$('rowsSel'); cs.innerHTML=''; rs.innerHTML='';
+  for(let i=4;i<=9;i++) cs.innerHTML+=`<option>${i}</option>`;
+  for(let i=4;i<=8;i++) rs.innerHTML+=`<option>${i}</option>`;
+  $('gradeSel').innerHTML=GRADES.map(g=>`<option value="${g}">${g}학년</option>`).join('');
+  $('gradeSel').value=S.grade; fillLessons();
+  $('linesTA').value=S.text; $('setName').value=S.setName||'';
+  renderSetup(); show('setupScreen');
+}
+function stepHTML(st){
+  if(LOCAL_SETUP&&st.net) return '';
+  return `<div class="step"><div class="t"><b>${st.t}</b>${st.h?`<span class="hint">${st.h}</span>`:''}</div>
+  <div class="ctl"><button class="rb" onclick="bump('${st.k}',-1)">−</button><span class="v">${S[st.k]}<small>${st.u}</small></span><button class="rb" onclick="bump('${st.k}',1)">+</button></div></div>`;
+}
+function bump(k,d){ const st=[...TIME_STEPS,...READ_STEPS].find(x=>x.k===k); S[k]=Math.min(st.max,Math.max(st.min,S[k]+d*st.step)); renderSetup(); }
+function renderSetup(){
+  $('presets').innerHTML=PRESETS.map((p,i)=>{ const on=p.cols===S.cols&&p.rows===S.rows&&(p.turnSec==null||p.turnSec===S.turnSec);
+    return `<div class="preset ${on?'on':''}" onclick="usePreset(${i})"><b>${p.name}</b><span>${p.desc}</span></div>`; }).join('');
+  $('colsSel').value=S.cols; $('rowsSel').value=S.rows;
+  $('cellCount').textContent=`= ${S.cols*S.rows}칸`;
+  $('timeSteps').innerHTML=TIME_STEPS.map(stepHTML).join('');
+  $('readSteps').innerHTML=READ_STEPS.map(stepHTML).join('');
+  $('passR').value=S.pass; $('passV').textContent=S.pass+'점';
+  $('aiR').value=S.aiRate; $('aiV').textContent=S.aiRate+'%';
+  $('meaningC').checked=S.meaning; $('listenC').checked=S.listen; $('autoC').checked=S.autoNext;
+  renderCount();
+}
+function usePreset(i){ const p=PRESETS[i]; S.cols=p.cols; S.rows=p.rows; S.turnSec=p.turnSec||SETTINGS.turnSec; renderSetup(); }
+function setSize(){ S.cols=+$('colsSel').value; S.rows=+$('rowsSel').value; renderSetup(); }
+function fillLessons(){
+  const g=+$('gradeSel').value; let h='';
+  for(let l=1;l<=(LESSON_COUNT[g]||12);l++){ const n=parseLines(lessonText(g,l)).length, t=lessonTitle(g,l);
+    h+=`<option value="${l}">Lesson ${l}${t?'. '+esc(t):''} ${n?`(${n}문장)`:'(비어 있음)'}</option>`; }
+  $('lessonSel').innerHTML=h;
+  $('lessonSel').value = g===S.grade ? S.lesson : 1;
+}
+function useSet(append){
+  const g=+$('gradeSel').value, l=+$('lessonSel').value, t=lessonText(g,l), nm=lessonName(g,l);
+  S.grade=g; S.lesson=l;
+  if(!t){ if(!append){ S.text=''; S.setName=nm; $('linesTA').value=''; $('setName').value=nm; renderCount(); }
+    toast('이 과는 아직 문장이 없어요. 아래 칸에 붙여 넣고 💾 이 과에 저장을 눌러 주세요',4500); return; }
+  S.text = append && S.text.trim() ? S.text.trim()+'\n'+t : t;
+  S.setName = append && S.setName ? S.setName+' + '+nm.replace(/^\d학년 /,'') : nm;
+  $('linesTA').value=S.text; $('setName').value=S.setName; renderCount(); saveSettings();
+}
+function saveLesson(){
+  const g=+$('gradeSel').value, l=+$('lessonSel').value;
+  if(!parseLines(S.text).length){ toast('저장할 문장을 먼저 넣어 주세요'); return; }
+  if(lessonText(g,l)&&!confirm(`${g}학년 Lesson ${l}에 이미 문장이 있어요. 지금 칸의 문장으로 바꿀까요?`)) return;
+  const c=customLessons(); c[g+'-'+l]=S.text.trim();
+  try{ localStorage.setItem(storageKey+'_lessons',JSON.stringify(c)); }catch(e){ toast('이 기기에는 저장할 수 없어요'); return; }
+  S.grade=g; S.lesson=l; S.setName=lessonName(g,l); $('setName').value=S.setName; saveSettings(); fillLessons();
+  toast(`💾 ${g}학년 Lesson ${l}에 저장했어요. 다음부터 바로 불러와요`);
+}
+function renderCount(){
+  const n=parseLines(S.text).length, cells=S.cols*S.rows;
+  $('lineCount').innerHTML = n ? `문장 <b>${n}개</b> · 칸 ${cells}개 → 한 문장이 약 ${Math.max(1,Math.round(cells/n))}번씩 나와요` : '문장을 넣어 주세요';
+}
+
+/* ---------------- 활동 방법 슬라이드 ---------------- */
+const AWARDS=[
+  {k:'wins',ic:'🏆',name:'승리 대장',why:'가장 많이 이긴 친구'},
+  {k:'avg',ic:'🎤',name:'발음왕',why:'읽기 점수 평균이 가장 높은 친구'},
+  {k:'first',ic:'🎯',name:'한 번에 통과왕',why:'첫 번째 읽기로 통과를 가장 많이 한 친구'},
+  {k:'cwins',ic:'💥',name:'4목 연결왕',why:'4개를 이어서 이긴 판이 가장 많은 친구'},
+  {k:'grit',ic:'💪',name:'끈기 대장',why:'틀려도 다시 도전한 횟수가 가장 많은 친구'},
+  {k:'streak',ic:'🔥',name:'연속 통과왕',why:'쉬지 않고 연달아 통과한 친구'},
+  {k:'blocks',ic:'🛡️',name:'철벽 수비',why:'상대의 4목을 가장 많이 막은 친구'},
+  {k:'speed',ic:'⚡',name:'번개 읽기',why:'칸을 고르고 가장 빨리 통과한 친구'},
+  {k:'grow',ic:'📈',name:'성장왕',why:'처음보다 점수가 가장 많이 오른 친구'},
+  {k:'hund',ic:'💯',name:'백점 사냥꾼',why:'100점을 가장 많이 받은 친구'},
+];
+function slideList(cfg){
+  return [
+    {ic:'🎯',t:'목표',b:`내 돌 <b>4개</b>를 가로·세로·대각선으로<br>먼저 이으면 이겨요!<br><span class="hint" style="font-size:16px">상대는 누군지 몰라요. 끝날 때까지 비밀 🤫</span>`},
+    {ic:'👆',t:'칸 고르기',b:`내 차례가 되면 <b>하얀 칸</b>을 눌러요.<br>돌은 맨 아래부터 쌓여서, 하얀 칸만 고를 수 있어요.`},
+    {ic:'🎤',t:'소리 내어 읽기',b:`칸의 문장이 크게 나와요.<br><b>🎤 읽기</b>를 누르고 또박또박 읽어요.<br><b>${cfg.pass}점</b>을 넘으면 내 돌이 쏙 떨어져요!${cfg.listen?'<br><span class="hint" style="font-size:16px">🔊 들어 보기로 먼저 들어도 돼요</span>':''}`},
+    {ic:'🔁',t:'다시 도전',b:`한 차례에 <b>${cfg.tries}번</b>까지 읽을 수 있어요.<br>다 안 되면 차례가 넘어가요.<br>괜찮아요, 다음 차례에 또 하면 돼요! 💪`},
+    {ic:'⏱',t:'시간',b:`한 차례 <b>${cfg.turnSec}초</b>${cfg.matchMin?` · 한 경기 최대 <b>${cfg.matchMin}분</b>`:''}<br>${cfg.matchMin?'시간이 끝나면 <b>더 많이 읽은 쪽</b>이 이겨요.<br>':''}경기가 끝나면 새 친구와 또 대결해요.`},
+    {ic:'🏆',t:'이런 상이 있어요',awards:true},
+    {ic:'🙋',t:'우리의 약속',promise:true},
+  ];
+}
+let SL={i:0,list:[],onDone:null};
+function openSlides(student,cfg,onDone){
+  SL={i:0,list:slideList(cfg||S),onDone:onDone||null,student:!!student};
+  $('slClose').classList.toggle('hide',!!onDone);
+  $('slides').classList.remove('hide'); renderSlide();
+}
+function renderSlide(){
+  const s=SL.list[SL.i], n=SL.list.length;
+  $('slNo').textContent=(SL.i+1)+' / '+n;
+  $('slTitle').innerHTML=`<span>${s.ic}</span><span>${s.t}</span>`;
+  if(s.awards) $('slBody').innerHTML=`<div class="awards" style="margin-top:0">${AWARDS.map(a=>`<div class="award"><div class="ai">${a.ic}</div><b>${a.name}</b><div class="why">${a.why}</div></div>`).join('')}</div>`;
+  else if(s.promise) $('slBody').innerHTML=`<div class="grid2">
+    <div class="promise"><div class="pi">🗣️</div><div><b>또박또박</b><span>태블릿을 입에서 한 뼘 떨어뜨리고 또박또박 읽어요. 소리는 지르지 않아요.</span></div></div>
+    <div class="promise"><div class="pi">🙈</div><div><b>상대 화면은 비밀</b><span>친구 화면은 보지 않아요. 상대는 끝날 때까지 비밀!</span></div></div>
+    <div class="promise"><div class="pi">🔄</div><div><b>멈추면 새로고침</b><span>화면이 멈추면 새로고침. 같은 번호로 들어오면 하던 경기로 돌아가요.</span></div></div>
+    <div class="promise"><div class="pi">👏</div><div><b>져도 웃으며</b><span>져도 괜찮아요. 친구의 멋진 읽기엔 박수!</span></div></div></div>`;
+  else $('slBody').innerHTML=s.b;
+  $('slDots').innerHTML=SL.list.map((_,i)=>`<i class="${i<=SL.i?'on':''}"></i>`).join('');
+  $('slNext').textContent = SL.i===n-1 ? (SL.onDone?'준비 완료! ✅':'닫기') : '다음 ▶';
+}
+function slideGo(d){
+  const n=SL.list.length;
+  if(d>0&&SL.i===n-1){ closeSlides(true); return; }
+  SL.i=Math.min(n-1,Math.max(0,SL.i+d)); renderSlide();
+}
+function closeSlides(done){ $('slides').classList.add('hide'); if(done&&SL.onDone){ const f=SL.onDone; SL.onDone=null; f(); } }
+
+/* ============================================================
+   선생님(TV) — 방 관리
+   ============================================================ */
+const ANIMALS=['🦊 여우','🐬 돌고래','🐼 판다','🐯 호랑이','🐰 토끼','🦁 사자','🐧 펭귄','🐨 코알라','🦉 부엉이','🐢 거북이','🦒 기린','🐳 고래','🦄 유니콘','🐹 햄스터','🐙 문어','🦜 앵무새','🐿️ 다람쥐','🦔 고슴도치','🐝 꿀벌','🐞 무당벌레','🦦 수달','🐻 곰','🐸 개구리','🦩 플라밍고','🐠 열대어','🦭 물범','🐑 양','🐮 소','🐷 돼지','🐥 병아리','🦋 나비','🐊 악어','🦀 꽃게','🐌 달팽이'];
+const H={peer:null,code:'',st:{},matches:{},phase:'lobby',round:0,roundEnd:null,nextAt:null,mid:0,lines:[],timer:null,cfg:null,awards:null};
+function clientCfg(){ return {pass:S.pass,tries:S.tries,turnSec:S.turnSec,matchMin:S.matchMin,meaning:S.meaning,listen:S.listen,cols:S.cols,rows:S.rows}; }
+function hostStart(){
+  H.lines=parseLines(S.text);
+  if(!H.lines.length){ $('setupMsg').textContent='읽을 문장을 넣어 주세요'; return; }
+  saveSettings();
+  if(typeof Peer==='undefined'){ $('setupMsg').textContent='방을 열려면 인터넷 연결이 필요해요. (인터넷 없이 하려면 "한 기기에서 둘이"를 써요)'; return; }
+  $('setupMsg').textContent='방을 여는 중…';
+  H.cfg={...S}; openPeer(0);
+}
+function openPeer(tries){
+  H.code=String(1000+Math.floor(Math.random()*9000));
+  const p=new Peer(classKey+H.code);
+  p.on('open',()=>{ H.peer=p; enterTV(); });
+  p.on('error',e=>{
+    if(e.type==='unavailable-id'&&tries<5){ p.destroy(); openPeer(tries+1); return; }
+    if(!H.peer) $('setupMsg').textContent='방을 열지 못했어요. 인터넷을 확인하고 다시 눌러 주세요 ('+e.type+')';
+    else if(e.type!=='peer-unavailable') toast('연결 문제: '+e.type);
+  });
+  p.on('connection',onConn);
+  p.on('disconnected',()=>{ try{ p.reconnect(); }catch(e){} });
+}
+function joinURL(){ const base = C4_MODE==='tv' ? new URL('../', location.href).href : location.href.split('#')[0]; return base.split('#')[0]+'#join='+H.code; }
+function enterTV(){
+  show('tvScreen'); $('tvRoom').textContent='방 '+H.code; $('tvCode').textContent=H.code.split('').join('');
+  const http=/^https?:/.test(location.protocol);
+  $('qr').innerHTML='';
+  if(http&&typeof QRCode!=='undefined'){ new QRCode($('qr'),{text:joinURL(),width:240,height:240}); $('qrUrl').textContent=location.host+location.pathname; }
+  else $('qrUrl').innerHTML='QR은 인터넷 주소(깃허브 페이지)로 열 때만 나와요.<br>학생은 같은 파일을 열고 방 번호를 넣어요.';
+  H.timer=setInterval(hostTick,500); renderTV();
+}
+function toggleQR(){ $('qrCard').classList.toggle('hide'); }
+function closeRoom(){
+  if(!confirm('방을 닫을까요? 학생들의 연결이 끊어져요.')) return;
+  clearInterval(H.timer); try{H.peer.destroy();}catch(e){}
+  Object.assign(H,{peer:null,st:{},matches:{},phase:'lobby',round:0,roundEnd:null,nextAt:null,awards:null});
+  show('homeScreen');
+}
+function showSentences(){ alert((S.setName||'오늘의 문장')+'\n\n'+H.lines.map((l,i)=>(i+1)+'. '+l.en+(l.ko?'  ('+l.ko+')':'')).join('\n')); }
+
+function onConn(conn){
+  conn.on('data',d=>hostMsg(conn,d));
+  conn.on('close',()=>hostLeave(conn));
+  conn.on('error',()=>hostLeave(conn));
+}
+function hsend(st,msg){ if(st&&st.conn&&st.online){ try{ st.conn.send(msg); }catch(e){} } }
+function newStats(){ return {att:0,pass:0,first:0,sum:0,n:0,hund:0,streak:0,best:0,blocks:0,cwins:0,ms:0,msN:0,scores:[],wins:0,losses:0,draws:0,games:0}; }
+function animalName(){
+  const used=new Set(Object.values(H.st).map(s=>s.name));
+  const free=ANIMALS.filter(a=>!used.has(a)); if(free.length) return free[Math.floor(Math.random()*free.length)];
+  let i=2; while(true){ const a=ANIMALS[Math.floor(Math.random()*ANIMALS.length)]+i; if(!used.has(a)) return a; i++; }
+}
+function hostMsg(conn,d){
+  if(!d||typeof d!=='object') return;
+  if(d.t==='hello'){
+    const key=String(d.num||'').trim()||conn.peer;
+    let st=H.st[key];
+    if(st){ if(st.conn&&st.conn!==conn){ try{st.conn.close();}catch(e){} } st.conn=conn; st.online=true; if(d.name) st.real=d.name; }
+    else { st=H.st[key]={key,num:d.num||'',real:d.name||'',name:animalName(),conn,online:true,ready:false,state:'idle',mid:null,opp:null,since:0,playedRound:0,s:newStats()}; }
+    conn._key=key;
+    hsend(st,{t:'welcome',name:st.name,cfg:clientCfg(),ready:st.ready,phase:H.phase,round:H.round,rounds:H.cfg.rounds});
+    if(st.mid&&H.matches[st.mid]) sendMatch(H.matches[st.mid]);
+    if(H.phase==='awards'&&H.awards) sendAwardsTo(st);
+    renderTV(); return;
+  }
+  const st=H.st[conn._key]; if(!st) return;
+  if(d.t==='ready'){ st.ready=true; renderTV(); return; }
+  if(d.t==='act'){
+    const m=H.matches[st.mid]; if(!m||m.done) return;
+    const p=m.ids.indexOf(st.key); if(p<0||p!==m.turn) return;
+    const a=d.a||{};
+    if(a.t==='read'&&m.sel){
+      const s=st.s; s.att++;
+      if(typeof a.score==='number'){ s.n++; s.sum+=a.score; s.scores.push(a.score); if(a.score>=100) s.hund++; }
+      if(a.ok){ s.pass++; if(m.tries===0) s.first++; s.streak++; s.best=Math.max(s.best,s.streak);
+        if(typeof a.ms==='number'&&a.ms>0){ s.ms+=a.ms; s.msN++; }
+        if(wouldWin(m,m.sel.r,m.sel.c,1-p)) s.blocks++; }
+      else s.streak=0;
+    }
+    if(act(m,p,{t:a.t,c:a.c,ok:!!a.ok})) afterChange(m);
+  }
+}
+function hostLeave(conn){ const st=H.st[conn._key]; if(st&&st.conn===conn){ st.online=false; renderTV(); } }
+function pack(m){ const now=Date.now(); return {...m,ids:undefined,turnLeft:m.turnEnd-now,endLeft:m.end?m.end-now:null}; }
+function sendMatch(m){ m.ids.forEach((k,i)=>{ if(k!=='AI') hsend(H.st[k],{t:'state',m:pack(m),me:i}); }); }
+function afterChange(m){ sendMatch(m); if(m.done&&!m.counted) onMatchEnd(m); renderTV(); }
+function onMatchEnd(m){
+  m.counted=true;
+  m.ids.forEach((k,i)=>{
+    if(k==='AI') return; const st=H.st[k]; if(!st) return; const s=st.s;
+    s.games++;
+    if(m.winner===null) s.draws++; else if(m.winner===i){ s.wins++; if(m.reason==='connect') s.cwins++; } else s.losses++;
+    st.state='idle'; st.mid=null; st.opp=m.ids[1-i]; st.since=Date.now()+6000; st.playedRound=H.round;
+  });
+  if(H.phase==='playing'&&!H.roundEnd&&Object.values(H.matches).every(x=>x.done)) setTimeout(()=>{ if(H.phase==='playing') endRound(); },3000);
+}
+function makeMatch(a,b){
+  const id=++H.mid;
+  const m=newMatch(id,[a.name,b?b.name:'🤖 로봇'],H.cfg,H.lines,b?null:1);
+  m.ids=[a.key,b?b.key:'AI']; H.matches[id]=m;
+  [a,b].forEach(st=>{ if(st){ st.state='playing'; st.mid=id; } });
+  sendMatch(m);
+}
+function pairIdle(force){
+  const now=Date.now();
+  if(H.roundEnd&&now>H.roundEnd-20000) return;
+  let pool=Object.values(H.st).filter(s=>s.online&&s.ready&&s.state==='idle'&&now>=s.since&&(H.roundEnd||s.playedRound!==H.round));
+  pool=shuffle(pool);
+  while(pool.length>=2){ const a=pool.shift(); let j=pool.findIndex(b=>b.key!==a.opp); if(j<0) j=0; makeMatch(a,pool.splice(j,1)[0]); }
+  if(pool.length===1&&H.cfg.aiRate>0){
+    const a=pool[0]; const running=Object.values(H.matches).some(m=>!m.done&&m.ai===null);
+    if(force||!running||now-a.since>8000) makeMatch(a,null);
+  }
+}
+function startRound(){
+  H.round++; H.phase='playing'; H.nextAt=null; H.matches={};
+  H.roundEnd=H.cfg.roundMin>0?Date.now()+H.cfg.roundMin*60000:null;
+  Object.values(H.st).forEach(s=>{ s.state='idle'; s.mid=null; s.since=0; });
+  broadcastPhase(); pairIdle(true); renderTV();
+}
+function endRound(){
+  if(H.phase!=='playing') return;
+  H.phase='between';
+  Object.values(H.matches).forEach(m=>{ if(!m.done){ finishByScore(m,'round'); afterChange(m); } });
+  if(H.round>=H.cfg.rounds){ showAwards(); return; }
+  if(H.cfg.autoNext) H.nextAt=Date.now()+15000;
+  broadcastPhase(); renderTV();
+}
+function broadcastPhase(){ Object.values(H.st).forEach(st=>hsend(st,{t:'phase',phase:H.phase,round:H.round,rounds:H.cfg.rounds})); }
+function hostTick(){
+  const now=Date.now();
+  Object.values(H.matches).forEach(m=>{ if(!m.done&&tickMatch(m)) afterChange(m); });
+  if(H.phase==='playing'){ if(H.roundEnd&&now>=H.roundEnd) endRound(); else pairIdle(false); }
+  if(H.phase==='between'&&H.nextAt&&now>=H.nextAt) startRound();
+  renderTVTime();
+}
+
+/* 시상 */
+function computeAwards(){
+  const list=Object.values(H.st).filter(st=>st.s.games>0||st.s.att>0);
+  const val={
+    wins:s=>s.wins, avg:s=>s.n>=3?s.sum/s.n:0, first:s=>s.first, cwins:s=>s.cwins,
+    grit:s=>s.pass>0?s.att-s.pass:0, streak:s=>s.best, blocks:s=>s.blocks,
+    speed:s=>s.msN>=3?100000/(s.ms/s.msN):0,
+    grow:s=>{ if(s.scores.length<4) return 0; const h=Math.floor(s.scores.length/2);
+      const a=s.scores.slice(0,h).reduce((x,y)=>x+y,0)/h, b=s.scores.slice(h).reduce((x,y)=>x+y,0)/(s.scores.length-h); return b-a; },
+    hund:s=>s.hund,
+  };
+  return AWARDS.map(a=>{
+    let best=0; list.forEach(st=>{ best=Math.max(best,val[a.k](st.s)); });
+    const winners = best>0 ? list.filter(st=>Math.abs(val[a.k](st.s)-best)<1e-9) : [];
+    return {...a,winners:winners.map(w=>w.key)};
+  });
+}
+function whoLabel(st){ return `${st.num?st.num+'번 ':''}${esc(st.real||'')} <span class="hint">${esc(st.name)}</span>`; }
+function showAwards(){
+  H.phase='awards'; H.nextAt=null; H.awards=computeAwards();
+  broadcastPhase(); Object.values(H.st).forEach(sendAwardsTo); renderTV();
+}
+function sendAwardsTo(st){
+  const mine=H.awards.filter(a=>a.winners.includes(st.key)).map(a=>({ic:a.ic,name:a.name}));
+  const total=Object.values(H.st).reduce((t,x)=>t+x.s.pass,0);
+  hsend(st,{t:'awards',mine,stats:{pass:st.s.pass,wins:st.s.wins,games:st.s.games,att:st.s.att},total});
+}
+
+/* TV 그리기 */
+function renderTV(){
+  if(!H.peer) return;
+  const all=Object.values(H.st), on=all.filter(s=>s.online);
+  $('tvCount').textContent=on.length;
+  $('tvReady').textContent=`활동 방법·마이크 시험 끝낸 친구 ${on.filter(s=>s.ready).length}/${on.length}`;
+  $('tvInfo').textContent=`${S.setName||''} · 🎤 음성인식 채점 · 통과 ${H.cfg.pass}점`;
+  const btn=[];
+  if(H.phase==='lobby') btn.push(`<button class="btn btn-ok" style="font-size:24px" onclick="startRound()" ${on.some(s=>s.ready)?'':'disabled'}>대결 시작 ▶</button>`);
+  if(H.phase==='playing') btn.push(`<button class="btn btn-soft" onclick="if(confirm('이 판을 지금 끝낼까요? 진행 중인 경기는 더 많이 읽은 쪽이 이겨요.'))endRound()">⏹ 이 판 끝내기</button>`);
+  if(H.phase==='between'){ btn.push(`<button class="btn btn-ok" onclick="startRound()">다음 판 시작 ▶</button>`); btn.push(`<button class="btn btn-yellow" onclick="showAwards()">🏆 시상식</button>`); }
+  if(H.phase==='awards') btn.push(`<button class="btn btn-soft" onclick="H.phase='lobby';H.round=0;H.awards=null;Object.values(H.st).forEach(s=>s.s=newStats());broadcastPhase();renderTV()">↺ 새로 시작</button>`);
+  $('tvBtns').innerHTML=btn.join('');
+  $('tvChips').innerHTML=all.sort((a,b)=>(+a.num||999)-(+b.num||999)).map(s=>
+    `<span class="chip ${s.ready?'ready':''} ${s.online?'':'off'}">${s.ready?'✅':'⏳'} ${s.num?s.num+'번 ':''}${esc(s.real||'')} ${esc(s.name)}${s.state==='playing'?' 🎮':''}</span>`).join('') || '<span class="hint">학생 기기에서 QR을 찍거나, 같은 파일을 열고 방 번호를 넣으면 들어와요.</span>';
+  const ms=Object.values(H.matches).sort((a,b)=>(a.done-b.done)||(b.id-a.id));
+  $('tvMatches').innerHTML=H.phase==='awards'?'':ms.map(m=>{
+    const st=m.done?(m.winner===null?'🤝 비김':`🏆 ${esc(m.names[m.winner])} 승`):`진행 중 · ${esc(m.names[m.turn])} 차례`;
+    return `<div class="mrow ${m.done?'done':''}">${esc(m.names[0])} <b>${m.reads[0]}</b> : <b>${m.reads[1]}</b> ${esc(m.names[1])}<div class="st">${st}</div></div>`;
+  }).join('');
+  if(H.phase==='awards'&&H.awards){
+    $('tvAwards').innerHTML=`<h2 class="fd" style="margin-top:18px;font-size:30px">🎉 시상식</h2><div class="awards">`+
+      H.awards.filter(a=>a.winners.length).map(a=>`<div class="award"><div class="ai">${a.ic}</div><b>${a.name}</b><div class="who">${a.winners.map(k=>whoLabel(H.st[k])).join('<br>')}</div><div class="why">${a.why}</div></div>`).join('')+`</div>`;
+  } else $('tvAwards').innerHTML='';
+  const total=all.reduce((t,x)=>t+x.s.pass,0);
+  $('tvSummary').innerHTML=`<b>이번 게임</b> · 판 ${S.cols}×${S.rows} · 한 차례 ${H.cfg.turnSec}초 · 통과 ${H.cfg.pass}점 · 기회 ${H.cfg.tries}번 · 경기 최대 ${H.cfg.matchMin||'∞'}분 · 문장 ${H.lines.length}개`+(total?` · 👏 우리 반이 읽은 문장 <b>${total}개</b>`:'');
+  renderTVTime();
+}
+function renderTVTime(){
+  if(!H.peer) return; const now=Date.now();
+  let t='',p='';
+  if(H.phase==='lobby'){ p='모두 준비되면 대결을 시작해요'; }
+  if(H.phase==='playing'){ t=H.roundEnd?'⏱ '+fmt(H.roundEnd-now):''; p=`${H.round}/${H.cfg.rounds}판 진행 중`+(H.roundEnd?'':' · 첫 짝 경기가 다 끝나면 판 끝'); }
+  if(H.phase==='between'){ t=H.nextAt?'⏭ '+fmt(H.nextAt-now):''; p=`${H.round}판 끝! `+(H.nextAt?'곧 다음 판이 시작돼요':''); }
+  if(H.phase==='awards'){ p='모두 정말 멋지게 읽었어요! 👏'; }
+  $('tvTime').textContent=t; $('tvPhase').textContent=p;
+}
+
+/* ============================================================
+   학생 화면
+   ============================================================ */
+const CL={mode:null,peer:null,conn:null,me:null,m:null,cfg:null,name:'',lastSeq:0,endShown:null,selAt:0,selKey:'',reading:false,ready:false,phase:'lobby',selfCheck:!SR};
+function openJoin(code){ show('joinScreen'); if(code) $('codeIn').value=code;
+  try{ const v=JSON.parse(localStorage.getItem(storageKey+'_me')||'null'); if(v){ $('numIn').value=v.num||''; $('nameIn').value=v.name||''; } }catch(e){} }
+function setJoinMsg(t){ $('joinMsg').textContent=t; }
+function joinRoom(){
+  const code=$('codeIn').value.trim(), num=$('numIn').value.trim(), name=$('nameIn').value.trim();
+  if(!/^\d{4}$/.test(code)){ setJoinMsg('방 번호 4자리를 넣어 주세요'); return; }
+  if(!num){ setJoinMsg('내 번호를 넣어 주세요 (다시 들어올 때 필요해요)'); return; }
+  if(typeof Peer==='undefined'){ setJoinMsg('인터넷 연결이 필요해요'); return; }
+  try{ localStorage.setItem(storageKey+'_me',JSON.stringify({num,name})); }catch(e){}
+  setJoinMsg('연결하는 중… 🚀');
+  try{ if(CL.peer) CL.peer.destroy(); }catch(e){}
+  const p=new Peer(); CL.peer=p; let opened=false;
+  const to=setTimeout(()=>{ if(!opened) setJoinMsg('방을 찾지 못했어요. 방 번호를 다시 확인해 주세요 🙏'); },12000);
+  p.on('open',()=>{
+    const c=p.connect(classKey+code,{reliable:true}); CL.conn=c;
+    c.on('open',()=>{ opened=true; clearTimeout(to); c.send({t:'hello',num,name}); });
+    c.on('data',onHostData);
+    c.on('close',()=>{ if(CL.mode==='net'){ toast('선생님 화면과 연결이 끊겼어요. 다시 들어가 주세요',5000); CL.mode=null; hideModals(); openJoin(code); } });
+  });
+  p.on('error',e=>{ if(e.type==='peer-unavailable'){ clearTimeout(to); setJoinMsg('방을 찾지 못했어요. 방 번호를 다시 확인해 주세요 🙏'); }
+    else if(!opened) setJoinMsg('연결이 잘 안 돼요 ('+e.type+'). 잠시 뒤 다시 눌러 주세요'); });
+}
+function csend(msg){ if(CL.conn) try{ CL.conn.send(msg); }catch(e){} }
+function onHostData(d){
+  if(!d) return;
+  if(d.t==='welcome'){
+    CL.mode='net'; CL.name=d.name; CL.cfg=d.cfg; CL.phase=d.phase; CL.ready=d.ready||CL.ready;
+    document.querySelectorAll('.localonly2').forEach(e=>e.classList.add('hide'));
+    if(CL.ready){ csend({t:'ready'}); show('playScreen'); renderPlay(); }
+    else openSlides(true,CL.cfg,()=>{ show('micScreen'); $('micRes').textContent=''; $('micSelf').classList.toggle('hide',!!SR); });
+    return;
+  }
+  if(d.t==='phase'){ CL.phase=d.phase; CL.round=d.round; CL.rounds=d.rounds; renderPlay(); return; }
+  if(d.t==='state'){
+    const m=d.m; m._turnEnd=Date.now()+m.turnLeft; m._end=m.endLeft==null?null:Date.now()+m.endLeft;
+    if(!CL.m||CL.m.id!==m.id){ CL.lastSeq=m.evSeq; }
+    CL.m=m; CL.me=d.me; if(CL.ready){ show('playScreen'); } renderPlay(); return;
+  }
+  if(d.t==='awards'){ showMyAwards(d); return; }
+}
+
+/* 마이크 시험 */
+function micTest(){
+  const b=$('micBtn'); b.disabled=true; b.textContent='👂 듣는 중… 다 읽으면 잠깐 기다려요';
+  listenOnce(alts=>{
+    b.disabled=false; b.textContent='🎤 읽기';
+    const sc=bestScore(MIC_SENTENCE,alts), need=Math.min(70,(CL.cfg||S).pass);
+    if(sc>=need){ $('micRes').innerHTML=`<span style="color:var(--ok-d)">${sc}점! 마이크 준비 끝 🎉</span>`; setTimeout(micDone,900); }
+    else $('micRes').innerHTML=`<span style="color:var(--warn)">${sc}점 · 조금만 더 또박또박! 다시 해 봐요</span>`;
+  },e=>{ b.disabled=false; b.textContent='🎤 읽기'; $('micRes').textContent=errText(e); if(e==='unsupported'||e==='not-allowed') $('micSelf').classList.remove('hide'); });
+}
+function micSelfOk(){ CL.selfCheck=true; micDone(); }
+function micDone(){ CL.ready=true; if(CL.mode==='net') csend({t:'ready'}); show('playScreen'); renderPlay(); }
+
+/* 대결 화면 */
+function myTurn(){ const m=CL.m; return m&&!m.done&&(CL.mode==='local'||m.turn===CL.me); }
+function curSentence(){ const m=CL.m; return m&&m.sel?m.text[m.sel.r][m.sel.c]:{en:'',ko:''}; }
+function renderPlay(){
+  const m=CL.m, cfg=CL.cfg||S;
+  const active = m && (!m.done || CL.endShown!==m.id);
+  if(CL.mode==='net' && (!m || (m.done && CL.endShown===m.id))){
+    $('gameBox').classList.add('hide'); $('waitBox').classList.remove('hide');
+    let em='⏳',ti='준비 완료!',tx='선생님이 시작하면 짝이 정해져요.<br>상대는 끝날 때까지 비밀이에요 🤫';
+    if(CL.phase==='playing'){ em='🔍'; ti='새 친구를 찾고 있어요'; tx='곧 다음 대결이 시작돼요. 잠깐만 기다려요!'; }
+    if(CL.phase==='between'){ em='☕'; ti='이번 판 끝!'; tx='잘했어요! 다음 판을 기다려요.'; }
+    if(CL.phase==='awards'){ em='🎉'; ti='오늘 활동 끝!'; tx='TV에서 시상식을 봐요!'; }
+    $('waitEm').textContent=em; $('waitTitle').textContent=ti; $('waitText').innerHTML=tx;
+    $('waitMe').innerHTML=`나는 <b>${esc(CL.name)}</b>`;
+    hideRead(); return;
+  }
+  if(!m) return;
+  $('waitBox').classList.add('hide'); $('gameBox').classList.remove('hide');
+  const local=CL.mode==='local';
+  for(const i of [0,1]){
+    $('nm'+i).textContent = local ? m.names[i] : (i===CL.me?'나 '+m.names[i]:m.names[i]);
+    $('sc'+i).textContent=m.reads[i];
+    $('pc'+i).classList.toggle('turn',!m.done&&m.turn===i);
+  }
+  const mine=myTurn();
+  let msg='';
+  if(m.done) msg='경기 끝!';
+  else if(local) msg=`${m.names[m.turn]} 차례 · 하얀 칸을 골라 읽어요`;
+  else msg = mine ? (m.sel?'🎤 문장을 읽어요!':'👆 내 차례! 하얀 칸을 골라요') : (m.sel?'상대가 읽고 있어요… 👂':'상대가 칸을 고르고 있어요…');
+  $('turnMsg').textContent=msg;
+  $('turnMsg').style.color = m.done?'var(--ink)':(m.turn===0?'var(--p0c)':'var(--p1c)');
+  // 판
+  const b=$('board'); b.style.gridTemplateColumns=`repeat(${m.cols},1fr)`;
+  const drops=[]; for(let c=0;c<m.cols;c++) drops[c]=lowest(m,c);
+  let h='';
+  for(let r=0;r<m.rows;r++) for(let c=0;c<m.cols;c++){
+    const o=m.owner[r][c], cls=['cell'];
+    if(o!==null){ if(m.last&&m.last.r===r&&m.last.c===c) cls.push('last'); if(m.line&&m.line.some(x=>x[0]===r&&x[1]===c)) cls.push('win');
+      h+=`<div class="${cls.join(' ')}"><div class="stone p${o}"></div></div>`; continue; }
+    const isSel=m.sel&&m.sel.r===r&&m.sel.c===c, open=!m.done&&drops[c]===r&&mine&&!m.sel;
+    if(isSel) cls.push('sel'); else if(open) cls.push('open');
+    const showTxt=isSel||open||drops[c]===r;
+    h+=`<div class="${cls.join(' ')}" ${open?`onclick="sendAct({t:'pick',c:${c}})"`:''}>${showTxt?esc(m.text[r][c].en):''}</div>`;
+  }
+  b.innerHTML=h;
+  // 알림
+  if(m.ev&&m.ev.seq>CL.lastSeq){ CL.lastSeq=m.ev.seq; const e=m.ev, me=local||e.p===CL.me;
+    if(e.k==='timeout') toast(me?'⏰ 시간이 다 돼서 차례가 넘어갔어요':'⏰ 상대 시간이 끝났어요. 내 차례!');
+    if(e.k==='pass') toast(me?'괜찮아요! 다음 차례에 또 도전해요 💪':'상대가 통과하지 못했어요. 내 차례!');
+  }
+  // 읽기 창
+  if(mine&&m.sel){ openRead(); } else hideRead();
+  if(m.done&&CL.endShown!==m.id) showEnd();
+  tickPlay();
+}
+function sendAct(a){
+  if(CL.mode==='local'){ const m=CL.m; if(act(m,m.turn,a)){ m._turnEnd=m.turnEnd; m._end=m.end; renderPlay(); } return; }
+  csend({t:'act',a});
+}
+function openRead(){
+  const m=CL.m, cfg=CL.cfg||S, key=m.id+':'+m.sel.r+':'+m.sel.c+':'+m.turn;
+  if(CL.selKey!==key){ CL.selKey=key; CL.selAt=Date.now(); $('rRes').textContent=''; $('rRes').className='res'; }
+  const s=curSentence();
+  $('rWho').textContent = CL.mode==='local' ? m.names[m.turn]+' 차례' : '내 차례!';
+  $('rWho').style.color = m.turn===0?'var(--p0c)':'var(--p1c)';
+  $('rTxt').textContent=s.en; $('rKo').textContent=cfg.meaning?s.ko:''; $('rKo').classList.toggle('hide',!cfg.meaning||!s.ko);
+  const left=m.maxTries-m.tries; $('rTries').textContent='❤️'.repeat(left)+'🤍'.repeat(m.tries);
+  $('rListen').classList.toggle('hide',!cfg.listen);
+  $('rCancel').classList.toggle('hide',m.tries>0);
+  if(!CL.reading){ $('rMic').disabled=false; $('rMic').textContent= CL.selfCheck?'✅ 다 읽었어요':'🎤 읽기'; }
+  $('readModal').classList.remove('hide');
+}
+function hideRead(){ $('readModal').classList.add('hide'); }
+function readNow(){
+  const m=CL.m, cfg=CL.cfg||S; if(!myTurn()||!m.sel||CL.reading) return;
+  const target=curSentence().en, key=CL.selKey;
+  if(CL.selfCheck){ sendAct({t:'read',ok:true,ms:Date.now()-CL.selAt}); return; }
+  CL.reading=true; $('rMic').disabled=true; $('rMic').textContent='👂 듣는 중… 다 읽으면 잠깐 기다려요';
+  try{ speechSynthesis.cancel(); }catch(e){}
+  listenOnce(alts=>{
+    CL.reading=false; $('rMic').disabled=false; $('rMic').textContent='🎤 읽기';
+    if(CL.selKey!==key||!myTurn()) return;
+    const sc=bestScore(target,alts), ok=sc>=cfg.pass, r=$('rRes');
+    const ms=Date.now()-CL.selAt;
+    if(ok){ r.textContent=(sc>=100?'💯 ':'')+sc+'점! 통과 🎉'; r.className='res good'; $('rMic').disabled=true;
+      setTimeout(()=>sendAct({t:'read',ok:true,score:sc,ms}),700); }
+    else { const left=m.maxTries-m.tries-1;
+      r.textContent = left>0 ? `${sc}점 · 아깝다! 한 번 더 해 볼까요?` : `${sc}점 · 괜찮아요, 다음에 또 도전!`;
+      r.className='res bad'; sendAct({t:'read',ok:false,score:sc,ms}); }
+  },e=>{ CL.reading=false; $('rMic').disabled=false; $('rMic').textContent='🎤 읽기';
+    $('rRes').textContent=errText(e); $('rRes').className='res bad';
+    if(e==='unsupported'){ CL.selfCheck=true; $('rMic').textContent='✅ 다 읽었어요'; } });
+}
+function showEnd(){
+  const m=CL.m; CL.endShown=m.id; hideRead();
+  const local=CL.mode==='local', me=local?null:CL.me;
+  let em='🤝',ti='비겼어요!',tx='둘 다 정말 잘 읽었어요!';
+  if(m.winner!==null){
+    if(local){ em='🏆'; ti=m.names[m.winner]+' 승리!'; tx=m.reason==='connect'?'4개를 멋지게 이었어요 🎉':'더 많이 읽어서 이겼어요 🎉'; }
+    else if(m.winner===me){ em='🏆'; ti='이겼어요!'; tx=m.reason==='connect'?'4개를 멋지게 이었어요 🎉':'더 많이 읽어서 이겼어요 🎉'; }
+    else { em='🌟'; ti='아쉽지만 멋진 대결!'; tx='끝까지 읽은 게 진짜 실력이에요. 다음엔 꼭! 💪'; }
+  }
+  if(m.reason==='round'&&!local) tx+='<br><span class="hint">판 시간이 끝나서 경기를 마쳤어요</span>';
+  $('eEm').textContent=em; $('eTitle').textContent=ti; $('eText').innerHTML=tx;
+  if(!local) $('eTitle').innerHTML=esc(ti)+`<div class="hint" style="font-size:14px;margin-top:4px">상대는 ${esc(m.names[1-me])}</div>`;
+  $('eMine').innerHTML = local ? `${esc(m.names[0])} ${m.reads[0]}문장 · ${esc(m.names[1])} ${m.reads[1]}문장 읽었어요`
+    : `이번 경기에서 문장 <b>${m.reads[me]}개</b>를 소리 내어 읽었어요 👏`;
+  $('eBtn').textContent = local?'다시 하기 🔁':'확인';
+  setTimeout(()=>$('endModal').classList.remove('hide'), m.line?700:200);
+}
+function closeEnd(){ $('endModal').classList.add('hide'); if(CL.mode==='local'){ localStart(); } else renderPlay(); }
+function hideModals(){ ['readModal','endModal'].forEach(id=>$(id).classList.add('hide')); }
+function showMyAwards(d){
+  hideModals(); CL.phase='awards'; show('playScreen'); CL.m=null; renderPlay();
+  const aw=d.mine.length?`<div style="font-size:22px;margin-top:6px">${d.mine.map(a=>a.ic+' '+a.name).join('<br>')}</div>`:'';
+  $('eEm').textContent=d.mine.length?'🏅':'🎉';
+  $('eTitle').textContent=d.mine.length?'상을 받았어요!':'오늘 정말 잘했어요!';
+  $('eText').innerHTML=aw+`<br>우리 반이 함께 읽은 문장 <b>${d.total}개</b> 👏`;
+  $('eMine').innerHTML=`나는 오늘 문장 <b>${d.stats.pass}개</b>를 읽었어요<br>${d.stats.games}경기 · ${d.stats.wins}승 · 도전 ${d.stats.att}번`;
+  $('eBtn').textContent='확인'; $('endModal').classList.remove('hide');
+}
+function tickPlay(){
+  const m=CL.m; if(!m||m.done){ $('tbar').style.width='0%'; $('mtime').textContent=''; return; }
+  const now=Date.now(), left=Math.max(0,m._turnEnd-now);
+  $('tbar').style.width=(100*left/(m.turnSec*1000))+'%';
+  $('tbar').style.background=left<8000?'var(--warn)':'var(--main)';
+  $('mtime').textContent=`이번 차례 ${Math.ceil(left/1000)}초`+(m._end?` · 경기 남은 시간 ${fmt(m._end-now)}`:'');
+}
+setInterval(()=>{
+  if(CL.mode==='local'&&CL.m&&!CL.m.done){ if(tickMatch(CL.m)){ CL.m._turnEnd=CL.m.turnEnd; CL.m._end=CL.m.end; renderPlay(); } }
+  tickPlay();
+},250);
+
+/* 한 기기에서 둘이 */
+function localStart(){
+  const lines=parseLines(S.text); if(!lines.length){ $('setupMsg').textContent='읽을 문장을 넣어 주세요'; return; }
+  saveSettings(); hideModals();
+  CL.mode='local'; CL.cfg={...S}; CL.endShown=null; CL.selKey=''; CL.reading=false;
+  CL.m=newMatch('L'+Date.now(),['🟡 Player 1','🔴 Player 2'],{...S,aiRate:0},lines,null);
+  CL.m._turnEnd=CL.m.turnEnd; CL.m._end=CL.m.end; CL.lastSeq=0;
+  document.querySelectorAll('.localonly2').forEach(e=>e.classList.remove('hide'));
+  show('playScreen'); renderPlay();
+}
+function localQuit(){ CL.mode=null; CL.m=null; hideModals(); show('homeScreen'); }
+
+/* 시작 */
+(function(){
+  const m=location.hash.match(/join=(\d{4})/);
+  if(C4_MODE==='student') $('roleTeacher').classList.add('hide');
+  if(m) openJoin(m[1]);
+  else if(C4_MODE==='tv') openSetup();
+  try{ speechSynthesis.getVoices(); }catch(e){}
+})();
+</script>
+</body>
+</html>
